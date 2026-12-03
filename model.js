@@ -135,9 +135,12 @@
     }
 
     return {
-      // A batch from `axidps.on("combat")`, received at `local`.
+      // A batch from `axidps.on("combat")`, received at `local`. Returns {ended}: the boons the
+      // game said ended for you in it (`buff_end`: every stack gone, run out or stripped), in
+      // order, for the alert, which trusts these over the model's own estimate of an expiry.
       push(batch, local) {
-        if (!batch || typeof batch !== "object" || !Array.isArray(batch.events)) return;
+        const ended = [];
+        if (!batch || typeof batch !== "object" || !Array.isArray(batch.events)) return {ended};
         stats.batches++;
         if (typeof batch.missed === "number") stats.missed += batch.missed;
         const agents = batch.agents && typeof batch.agents === "object" ? batch.agents : {};
@@ -165,9 +168,10 @@
             continue;
           }
           if (e.type === "buff" && e.dst === me) apply(e.skill, e.t, e.duration);
-          else if (e.type === "buff_end" && e.dst === me) buffs.delete(e.skill);
+          else if (e.type === "buff_end" && e.dst === me) { buffs.delete(e.skill); ended.push(e.skill); }
           else if (e.type === "state" && e.src === me && e.state === "dead") forget();
         }
+        return {ended};
       },
 
       // What the overlay shows for `buff` at `local`.

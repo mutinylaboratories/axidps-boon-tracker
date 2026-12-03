@@ -71,7 +71,9 @@ or hidden (it leaves the window until you have it again).
 
 - the **speaker** says its name when it drops ("Stability down"), or keeps quiet when crossed
   out. Clicking it on says the name once, so you hear it. Only Stability's is on at first.
-  Boons that drop together are said one after another.
+  Boons that drop together are said one after another. It speaks when the game says the boon's
+  last stack is gone, so a boon refreshed in time is never called down, and Stability used up
+  on hits is called as soon as it goes.
 - the **number** is its place in the window. Move it with the arrows, or drag the boons around in
   the window itself (not in Arrange, where axidps uses the mouse to move windows).
 
@@ -129,7 +131,7 @@ What axidps's combat feed and plugin windows allow:
   a Windows text-to-speech voice (Microsoft Zira Desktop unless another is named), trims the
   silence, and checks each is a WAV axidps plays (16-bit PCM, at most 512 KB and 10 s).
 - In the game, with a developer pass and developer mode on: `node dev/deploy.js` copies the
-  plugin into `../axidps-boon-magnifier-live` (or a folder you name), and that folder is the
+  plugin into `../axidps-boon-tracker-live` (or a folder you name), and that folder is the
   one linked into `%APPDATA%\axidps\plugins\` and enabled in the hub's Plugins tab. axidps
   reloads a plugin 0.2 s after its files stop changing, so it never loads this folder while it
   is half edited: the script runs the tests, checks the manifest is current, and then writes

@@ -8,6 +8,7 @@
   const A = window.boonAlert;
   const model = M.create();
   const alerts = A.create();
+  const ended = []; // boon ids whose buff_end came since the alert last looked
   const canvas = document.getElementById("boon");
   const note = document.getElementById("note");
   const ctx = canvas.getContext("2d");
@@ -21,6 +22,7 @@
   let gotCombat = false;
   let font = "sans-serif";
   let shape = "";
+  let lastDrawn = ""; // what the canvas shows now (see frame)
   const images = new Map(); // icon file -> {img, ok}
 
   // The boon's game icon, from the plugin's own icons/ folder, once it has loaded (a moment
@@ -85,11 +87,12 @@
       if (s.active || cfg.down !== "hide" || edit || (drag && drag.id === id)) shown.push({id, s});
     }
     if (gotCombat) {
-      const dropped = alerts.check({boons: now, cfg, forgets: model.status().forgets, fighting: model.fighting(local)});
+      const dropped = alerts.check({boons: now, cfg, forgets: model.status().forgets, fighting: model.fighting(local),
+        ended: ended.splice(0), now: local});
       if (dropped) raise(dropped);
     }
     if (!shown.length) {
-      if (shape !== "hidden") { shape = "hidden"; canvas.style.display = "none"; }
+      if (shape !== "hidden") { shape = "hidden"; canvas.style.display = "none"; lastDrawn = ""; }
       geom = null;
       return;
     }
@@ -120,11 +123,22 @@
       canvas.width = Math.ceil(w * dpr);
       canvas.height = Math.ceil(h * dpr);
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
     const k = dpr * scale;
     const pitch = [(lay.total[0] + gap) * scale, (lay.total[1] + gap) * scale];
     geom = {cols: g.cols, n: g.cells.length, pitch, ids: shown.map(x => (x ? x.id : held.id))};
+    // What this frame would draw, down to the pixel: the same as last frame's (nothing up, or the
+    // countdowns showing the same text and the sweep at the same row) skips the drawing. A
+    // pulsing warning outline changes every frame, so it is always drawn.
+    const looks = x => x && [x.id, x.s.active, x.s.stacks, x.s.permanent, M.countdownText(x.s, cfg.decimals),
+      cfg.sweep && x.s.active && !x.s.permanent && x.s.peak_ms > 0
+        ? Math.round(lay.size * k * (1 - Math.min(1, x.s.remaining_ms / x.s.peak_ms))) : 0,
+      cfg.uptime && x.s.active ? Math.floor(x.s.uptime_ms / 1000) : 0, !!icon(M.find(x.id))];
+    const pulsing = shown.concat(held).some(x => x && D.warning(cfg, x.s));
+    const key = JSON.stringify([next, cfg, shown.map(looks), looks(held), held && [drag.x, drag.y]]);
+    if (!pulsing && key === lastDrawn) return;
+    lastDrawn = key;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
     g.cells.forEach(([col, row], i) => {
       if (!shown[i]) return;
       const {id, s} = shown[i];
@@ -214,7 +228,8 @@
   });
   axidps.on("combat", batch => {
     gotCombat = true;
-    model.push(batch, clock());
+    // The game's buff_ends for you, kept for the alert's next look.
+    for (const id of model.push(batch, clock()).ended) ended.push(id);
   });
   axidps.ready(() => {
     const ev = axidps.events || [];

@@ -1,6 +1,6 @@
 // Copies the plugin into the folder axidps loads it from, all at once.
 //
-//   node dev/deploy.js [target]      (default: ../axidps-boon-magnifier-live)
+//   node dev/deploy.js [target]      (default: ../axidps-boon-tracker-live)
 //   node dev/deploy.js --reload      also when nothing changed: re-dates the pages so axidps
 //                                    reloads the plugin's windows (no game restart needed)
 //
@@ -19,7 +19,7 @@ const ROOT = path.resolve(__dirname, "..");
 const args = process.argv.slice(2);
 const reload = args.includes("--reload");
 const named = args.find(a => !a.startsWith("--"));
-const target = path.resolve(named || path.join(ROOT, "..", "axidps-boon-magnifier-live"));
+const target = path.resolve(named || path.join(ROOT, "..", "axidps-boon-tracker-live"));
 
 // What the plugin needs at run time: the manifest, its pages and scripts, the icons, the spoken
 // alerts, and the licence and readme. Not dev/, not the tests.
