@@ -1,16 +1,16 @@
 {
-  "id": "darkredbeard.boon-magnifier",
+  "id": "darkredbeard.boon-tracker",
   "name": "Boon Tracker",
   "icon": "footprints",
   "accent": "#5b8c3a",
-  "version": "0.15.0",
+  "version": "1.0.0",
   "author": "darkredbeard",
   "api": 1,
   "permissions": [
     "combat"
   ],
   "channels": [
-    "darkredbeard.boon-magnifier"
+    "darkredbeard.boon-tracker"
   ],
   "windows": [
     {

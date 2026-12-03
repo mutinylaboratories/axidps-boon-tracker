@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
 
-  const CHANNEL = "darkredbeard.boon-magnifier";
+  const CHANNEL = "darkredbeard.boon-tracker";
   // Stability, Quickness, Swiftness, Aegis: the boons tracked until the player picks.
   const DEFAULT_BOONS = [1122, 1187, 719, 743];
   const MAX_BOONS = 12;

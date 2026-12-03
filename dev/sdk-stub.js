@@ -21,7 +21,7 @@
     api: 1,
     events: ["combat", "settings", "edit", "look", "channel"],
     on(type, fn) { (handlers[type] = handlers[type] || []).push(fn); if (type in last) fn(last[type]); },
-    ready(fn) { setTimeout(() => fn({plugin: "darkredbeard.boon-magnifier", window: "boon-1", api: 1, permissions: ["combat"]}), 0); },
+    ready(fn) { setTimeout(() => fn({plugin: "darkredbeard.boon-tracker", window: "boon-1", api: 1, permissions: ["combat"]}), 0); },
     window: {setTitle(t) { document.title = t; }, setStatus() {}, autoSize() {}, resize() {}},
     settings: {get: () => ({...settings}), set(v) { console.info("settings.set", JSON.stringify(v)); }},
     send(channel, data) { console.info("send", channel, JSON.stringify(data)); },

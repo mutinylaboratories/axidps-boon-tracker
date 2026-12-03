@@ -20,19 +20,19 @@ the game, so you can watch each change in the boons window as you make it.
 **Tenths of a second below 10 s** (on): under 10 seconds the countdown shows tenths, like 4.2,
 instead of rounding up to 5.
 
-<img src="media/tenths.png" width="230" alt="The countdown at 4.2 with tenths on, and 5 with them off">
+![The countdown at 4.2 with tenths on, and 5 with them off](media/tenths.png)
 
 **Stack count** (on): the number of stacks, in the corner, when there are two or more.
 
-<img src="media/stacks.png" width="230" alt="Stability with a stack count of 3, and without it">
+![Stability with a stack count of 3, and without it](media/stacks.png)
 
 **Seconds since it came up** (off): how long the boon has been up, in blue, in the other corner.
 
-<img src="media/uptime.png" width="230" alt="Stability with 12 seconds of uptime shown, and without it">
+![Stability with 12 seconds of uptime shown, and without it](media/uptime.png)
 
 **Darken the icon as time runs out** (on): the icon darkens from the top as its time runs down.
 
-<img src="media/sweep.png" width="230" alt="Stability darkened from the top with 4 of 10 seconds left, and the same without the darkening">
+![Stability darkened from the top with 4 of 10 seconds left, and the same without the darkening](media/sweep.png)
 
 **Alert only in a fight** (on): the spoken alert (see Boons to track) stays quiet unless you, or
 your pet, hit something or were hit in the last 15 seconds. Turn it off to hear it anywhere.
@@ -42,16 +42,16 @@ your pet, hit something or were hit in the last 15 seconds. Turn it off to hear 
 **Countdown**: click a picture to put the countdown over the icon, below it, or to its right.
 The pictures are drawn with your other settings.
 
-<img src="media/countdown.png" width="532" alt="Stability with its countdown over the icon, below it, and to its right">
+![Stability with its countdown over the icon, below it, and to its right](media/countdown.png)
 
 **When a boon is down**: a boon you don't have can be dimmed, shown in red with a red outline,
 or hidden (it leaves the window until you have it again).
 
-<img src="media/down.png" width="340" alt="A boon that is down shown dimmed, in red, and hidden">
+![A boon that is down shown dimmed, in red, and hidden](media/down.png)
 
 **Layout and size**: click or drag along a bar; the boons window follows as you drag.
 
-<img src="media/sliders.png" width="520" alt="The six sliders: Columns, Rows, Icon size, Countdown size, Turn red below and Opacity">
+![The six sliders: Columns, Rows, Icon size, Countdown size, Turn red below and Opacity](media/sliders.png)
 
 - **Columns** (4) and **Rows** (as needed): the boons fill the grid left to right, then down.
   If the grid has too little room, or would be bigger than axidps's 1000 × 1000 px window
@@ -61,11 +61,11 @@ or hidden (it leaves the window until you have it again).
 - **Turn red below** (2 s): the countdown and an outline turn red and pulse when this little time
   is left; 0 never does.
 
-  <img src="media/warning.png" width="230" alt="Stability with 6.4 seconds left, and in red with 1.4 seconds left">
+  ![Stability with 6.4 seconds left, and in red with 1.4 seconds left](media/warning.png)
 
 - **Opacity** (100%): how see-through the boons are, down to 10%.
 
-  <img src="media/opacity.png" width="230" alt="Stability at full opacity and at 50%">
+  ![Stability at full opacity and at 50%](media/opacity.png)
 
 **Boons to track**: click a boon to track it or stop tracking it. On a tracked boon:
 
@@ -75,7 +75,7 @@ or hidden (it leaves the window until you have it again).
 - the **number** is its place in the window. Move it with the arrows, or drag the boons around in
   the window itself (not in Arrange, where axidps uses the mouse to move windows).
 
-<img src="media/track.png" width="520" alt="The boon tiles: Stability, Quickness and Swiftness tracked, Stability's speaker on">
+![The boon tiles: Stability, Quickness and Swiftness tracked, Stability's speaker on](media/track.png)
 
 ### Tips
 
@@ -85,7 +85,7 @@ or hidden (it leaves the window until you have it again).
 - The spoken alert plays at axidps's plugin sound volume, set on axidps's own Notifications page.
 - Dying or changing maps clears every boon at once, and never sets off the alert.
 - The settings page sends its settings to the boons window on the plugin's own channel
-  (`darkredbeard.boon-magnifier`). Only settings travel on it, never combat data. The window
+  (`darkredbeard.boon-tracker`). Only settings travel on it, never combat data. The window
   keeps the last copy, so it starts with your settings before the page answers.
 
 ## Limits
@@ -115,6 +115,9 @@ What axidps's combat feed and plugin windows allow:
   `settings.html` for the boon picker (what it would send shows in the console). axidps's own
   `axidps plugin preview` won't frame a `combat` plugin that isn't verified, so this is the way
   to look at it without a pass.
+- `node dev/package.js` builds the store package, `dist/boon-tracker.zip`: the files the plugin
+  runs on, checked with `axidps plugin check`, for a GitHub release (tag `v<version>`, asset
+  `boon-tracker.zip`), which the axidps plugin store lists by itself once the first version is in.
 - `axidps plugin check .` checks the manifest. `node dev/make-manifest.js axidps-plugin.json`
   writes it (edit the script, not the JSON).
 - `node dev/fetch-icons.js` downloads the bundled icons again and checks each is a 32×32 PNG.
@@ -122,7 +125,7 @@ What axidps's combat feed and plugin windows allow:
   running, `http://127.0.0.1:8712/dev/readme-art.html` draws the setting pictures with the
   plugin's own drawing code and saves them there; `sliders.png` and `track.png` are screenshots of
   `settings.html` at 600 px wide.
-- `node dev/make-voices.js [voice]` records the spoken alerts in `sounds/` ("<boon> down") with
+- `node dev/make-voices.js [voice]` records the spoken alerts in `sounds/` ("Stability down" and so on) with
   a Windows text-to-speech voice (Microsoft Zira Desktop unless another is named), trims the
   silence, and checks each is a WAV axidps plays (16-bit PCM, at most 512 KB and 10 s).
 - In the game, with a developer pass and developer mode on: `node dev/deploy.js` copies the
