@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>README pictures</title>
+<!-- Draws the README's setting pictures with the plugin's own drawing code and saves them to
+     media/ through dev/serve.js: run node dev/serve.js, open
+     http://127.0.0.1:8712/dev/readme-art.html, and each picture is shown and saved. -->
+<script src="../model.js"></script>
+<script src="../draw.js"></script>
+<script src="../config.js"></script>
+<body style="margin: 0; padding: 16px; background: #0d1015; color: #d8dde6; font: 13px 'Segoe UI', sans-serif;">
+<div id="out" style="display: flex; flex-direction: column; gap: 16px; align-items: flex-start;"></div>
+<script>
+"use strict";
+const M = window.boonModel, D = window.boonDraw, C = window.boonConfig;
+const known = id => !!M.find(id);
+const FONT = "'Segoe UI', sans-serif";
+const SIZE = 72;
+const base = {...C.normalize({}, known, FONT), size: SIZE, opacity: 1};
+// A boon as the pictures show it: 3 stacks, 6.4 s left of 10.
+const S = {active: true, stacks: 3, remaining_ms: 6400, permanent: false, peak_ms: 10000, uptime_ms: 3600};
+const PEAK = Math.PI / 24; // the warning outline's pulse at its brightest
+
+const PICTURES = [
+  {name: "countdown", panels: C.POSITIONS.map(([label, pos]) => ({label, cfg: {textPos: pos}}))},
+  {name: "down", panels: C.DOWN.map(([label, down]) => ({label, cfg: {down}, s: M.INACTIVE, hidden: down === "hide"}))},
+  {name: "tenths", panels: [
+    {label: "On", cfg: {decimals: true}, s: {...S, remaining_ms: 4230}},
+    {label: "Off", cfg: {decimals: false}, s: {...S, remaining_ms: 4230}}]},
+  {name: "stacks", panels: [{label: "On", cfg: {stacks: true}}, {label: "Off", cfg: {stacks: false}}]},
+  {name: "uptime", panels: [
+    {label: "On", cfg: {uptime: true}, s: {...S, uptime_ms: 12000}},
+    {label: "Off", cfg: {uptime: false}, s: {...S, uptime_ms: 12000}}]},
+  {name: "sweep", panels: [
+    {label: "On", cfg: {sweep: true}, s: {...S, remaining_ms: 4000}},
+    {label: "Off", cfg: {sweep: false}, s: {...S, remaining_ms: 4000}}]},
+  {name: "warning", panels: [
+    {label: "6.4 s left", cfg: {warnSeconds: 2}},
+    {label: "1.4 s left", cfg: {warnSeconds: 2}, s: {...S, remaining_ms: 1400}, t: PEAK}]},
+  {name: "opacity", panels: [{label: "100%", cfg: {opacity: 1}}, {label: "50%", cfg: {opacity: 0.5}}]},
+];
+
+const icon = new Image();
+icon.onload = drawAll;
+icon.src = "../icons/stability.png";
+
+function rounded(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+async function drawAll() {
+  for (const pic of PICTURES) {
+    const k = 2; // drawn at twice the size, for sharp pictures
+    const scratch = document.createElement("canvas").getContext("2d");
+    const panels = pic.panels.map(p => {
+      const cfg = {...base, ...p.cfg};
+      return {...p, cfg, lay: D.layout(scratch, cfg)};
+    });
+    const PAD = 14, GAP = 10, LABEL = 20;
+    scratch.font = `13px ${FONT}`;
+    const w = Math.ceil(Math.max(...panels.map(p => Math.max(p.lay.total[0], scratch.measureText(p.label).width))) + PAD * 2);
+    const h = Math.ceil(Math.max(...panels.map(p => p.lay.total[1])) + PAD * 2 + LABEL);
+    const cw = panels.length * w + (panels.length - 1) * GAP + GAP * 2, ch = h + GAP * 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = cw * k; canvas.height = ch * k;
+    canvas.style.width = `${cw}px`;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(k, k);
+    rounded(ctx, 0, 0, cw, ch, 10); ctx.fillStyle = "#14181f"; ctx.fill();
+    panels.forEach((p, i) => {
+      const x0 = GAP + i * (w + GAP), y0 = GAP;
+      rounded(ctx, x0, y0, w, h, 8); ctx.fillStyle = "#232a35"; ctx.fill();
+      const ox = x0 + (w - p.lay.total[0]) / 2, oy = y0 + PAD + (h - PAD * 2 - LABEL - p.lay.total[1]) / 2;
+      ctx.save();
+      ctx.translate(ox, oy);
+      if (p.hidden) {
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "rgba(160,170,185,0.6)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(p.lay.icon[0] + 1, p.lay.icon[1] + 1, SIZE - 2, SIZE - 2);
+      } else {
+        D.drawBoon(ctx, p.lay, p.cfg, M.STABILITY, p.s || S, p.t || 0, icon, M);
+      }
+      ctx.restore();
+      ctx.font = `13px ${FONT}`;
+      ctx.fillStyle = "#c9d1dc";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(p.label, x0 + w / 2, y0 + h - LABEL / 2 - 4);
+    });
+    const row = document.createElement("div");
+    const note = document.createElement("div");
+    row.append(canvas, note);
+    document.getElementById("out").append(row);
+    const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+    const res = await fetch(`/media/${pic.name}.png`, {method: "POST", body: blob});
+    note.textContent = await res.text();
+  }
+  document.title = "README pictures saved";
+}
+</script>

@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>README preview</title>
+<!-- The README as a Markdown page would show it, pictures included: with node dev/serve.js
+     running, open http://127.0.0.1:8712/dev/readme-preview.html (needs the internet for marked). -->
+<base href="/">
+<style>
+  body { max-width: 880px; margin: 24px auto; padding: 0 16px; font: 15px/1.6 'Segoe UI', sans-serif;
+    background: #0d1117; color: #e6edf3; }
+  code { background: #262c36; padding: 1px 5px; border-radius: 4px; }
+  a { color: #4493f8; }
+</style>
+<div id="md">Loading…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+fetch("/README.md").then(r => r.text()).then(t => { document.getElementById("md").innerHTML = marked.parse(t); });
+</script>
