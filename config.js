@@ -97,6 +97,13 @@
     return typeof v === "number" && isFinite(v) ? snap(sl, v) : sl.def;
   };
 
+  // A boon's picture: axidps's own SVG when the SDK has `axidps.buffIcon` (axidps 1.1.5 and
+  // later; the meter's icons, sharp at any size), else the 32 × 32 PNG bundled in icons/.
+  function iconSrc(def, sdk) {
+    const url = sdk && typeof sdk.buffIcon === "function" ? sdk.buffIcon(def.id) : "";
+    return typeof url === "string" && url ? url : def.icon;
+  }
+
   // How many boons the grid has room for (Infinity with rows at 0).
   const capacity = cfg => (cfg.rows > 0 ? cfg.columns * cfg.rows : Infinity);
 
@@ -123,7 +130,7 @@
     return out;
   }
 
-  const api = {CHANNEL, DEFAULT_BOONS, MAX_BOONS, DEFAULT_SPEAK, SLIDERS, POSITIONS, DOWN, normalize, boonList, snap, sliderValue, capacity, grid, reorder};
+  const api = {CHANNEL, DEFAULT_BOONS, MAX_BOONS, DEFAULT_SPEAK, SLIDERS, POSITIONS, DOWN, normalize, boonList, iconSrc, snap, sliderValue, capacity, grid, reorder};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.boonConfig = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -25,6 +25,17 @@ http.createServer((req, res) => {
     });
     return;
   }
+  // axidps 1.1.5's boon icons (axidps.buffIcon), read from the installed axidps, which has them
+  // under overlay/page/icons/buffs/ (they are axidps's files, not bundled with this plugin).
+  const buff = /^\/_sdk\/icons\/buffs\/([a-z-]+\.svg)$/.exec(url.pathname);
+  if (buff) {
+    const dir = path.join(process.env.LOCALAPPDATA || "", "Programs", "axidps", "overlay", "page", "icons", "buffs");
+    fs.readFile(path.join(dir, buff[1]), (err, body) => {
+      if (err) { res.writeHead(404).end("not found"); return; }
+      res.writeHead(200, {"content-type": "image/svg+xml", "cache-control": "no-store"}).end(body);
+    });
+    return;
+  }
   const file = url.pathname === "/_sdk/axidps.js"
     ? path.join(__dirname, "sdk-stub.js")
     : path.join(root, decodeURIComponent(url.pathname));

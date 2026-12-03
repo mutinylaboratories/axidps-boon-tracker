@@ -8,7 +8,7 @@
   const q = new URLSearchParams(location.search);
   const settings = {};
   for (const [k, v] of q) {
-    if (k === "edit" || k === "scenario" || k === "bg" || k === "fight") continue;
+    if (k === "edit" || k === "scenario" || k === "bg" || k === "fight" || k === "sdk") continue;
     settings[k] = v === "true" ? true : v === "false" ? false : v !== "" && !isNaN(Number(v)) ? Number(v) : v;
   }
   const handlers = {};
@@ -25,6 +25,15 @@
     window: {setTitle(t) { document.title = t; }, setStatus() {}, autoSize() {}, resize() {}},
     settings: {get: () => ({...settings}), set(v) { console.info("settings.set", JSON.stringify(v)); }},
     send(channel, data) { console.info("send", channel, JSON.stringify(data)); },
+    // axidps 1.1.5's buffIcon (the meter's SVGs, served by dev/serve.js from the installed
+    // axidps); `sdk=1.1.4` in the query string leaves it out, as older axidps does.
+    ...(q.get("sdk") === "1.1.4" ? {} : {buffIcon(buff) {
+      const files = {743: "aegis", 30328: "alacrity", 725: "fury", 740: "might", 717: "protection", 1187: "quickness",
+        718: "regeneration", 26980: "resistance", 873: "resolution", 1122: "stability", 719: "swiftness", 726: "vigor"};
+      const f = files[Number(buff)];
+      // `sdk=broken`: URLs that don't load, to see the bundled icons take over.
+      return f ? `/_sdk/icons/buffs/${q.get("sdk") === "broken" ? "missing-" : ""}${f}.svg` : "";
+    }}),
     toast(text, kind) { console.info("toast", kind || "info", text); },
     sound(name) { console.info("sound", name, `at ${(performance.now() / 1000).toFixed(2)} s`); },
     esc: s => String(s),

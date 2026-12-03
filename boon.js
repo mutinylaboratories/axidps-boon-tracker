@@ -27,16 +27,23 @@
 
   // The boon's game icon, from the plugin's own icons/ folder, once it has loaded (a moment
   // after the window opens); until then the boon isn't drawn.
+  // axidps's own SVG with axidps 1.1.5 and later (C.iconSrc); one that fails to load falls back to
+  // the bundled PNG.
   function icon(def) {
-    let e = images.get(def.icon);
+    const src = C.iconSrc(def, axidps);
+    let e = images.get(src);
     if (!e) {
       const img = new Image();
       e = {img, ok: false};
       const entry = e;
       img.onload = () => { entry.ok = true; };
-      img.onerror = () => console.error(`the bundled icon ${def.icon} for ${def.name} did not load`);
-      img.src = def.icon;
-      images.set(def.icon, e);
+      img.onerror = () => {
+        if (img.src.endsWith(def.icon)) { console.error(`the icon ${def.icon} for ${def.name} did not load`); return; }
+        console.warn(`axidps's icon ${src} for ${def.name} did not load; using the bundled one`);
+        img.src = def.icon;
+      };
+      img.src = src;
+      images.set(src, e);
     }
     return e.ok ? e.img : null;
   }

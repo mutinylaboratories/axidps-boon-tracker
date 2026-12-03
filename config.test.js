@@ -66,6 +66,15 @@ test("sliders snap to their steps and match the drawing's defaults", () => {
   for (const s of C.SLIDERS) assert.equal(plain[field[s.key]], s.def, s.key);
 });
 
+test("a boon's picture: axidps's SVG when the SDK has buffIcon, else the bundled PNG", () => {
+  const stab = M.find(1122);
+  assert.equal(C.iconSrc(stab, {}), "icons/stability.png", "axidps 1.1.4 and earlier");
+  assert.equal(C.iconSrc(stab, undefined), "icons/stability.png");
+  assert.equal(C.iconSrc(stab, {buffIcon: id => `/_sdk/icons/buffs/${id === 1122 ? "stability" : "x"}.svg`}),
+    "/_sdk/icons/buffs/stability.svg");
+  assert.equal(C.iconSrc(stab, {buffIcon: () => ""}), "icons/stability.png", "a buff axidps has no icon for");
+});
+
 test("dragging a boon moves it and keeps hidden boons in their places", () => {
   const all = [1122, 1187, 719, 743];
   assert.deepEqual(C.reorder(all, all, 0, 2), [1187, 719, 1122, 743]);

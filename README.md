@@ -113,7 +113,9 @@ What axidps's combat feed and plugin windows allow:
 - `node --test` runs the model's tests (`model.test.js`).
 - `node dev/serve.js` serves the window with a stand-in SDK that plays a 20-second scripted
   fight: open `http://127.0.0.1:8712/boon.html?boons=1122,740&size=96` (any setting can go in
-  the query string; `edit=1` is Arrange mode, `scenario=none` sends nothing), or
+  the query string; `edit=1` is Arrange mode, `scenario=none` sends nothing, `sdk=1.1.4` leaves
+  out axidps 1.1.5's `buffIcon` so the bundled icons show, `sdk=broken` gives icon URLs that
+  don't load; axidps's own boon SVGs are served from the installed axidps), or
   `settings.html` for the boon picker (what it would send shows in the console). axidps's own
   `axidps plugin preview` won't frame a `combat` plugin that isn't verified, so this is the way
   to look at it without a pass.
@@ -147,6 +149,8 @@ windows read), `draw.js` (the canvas drawing), `boon.html`/`boon.js` (the boons 
 
 ## Credits
 
-Boon icons © ArenaNet, bundled from render.guildwars2.com for showing the boons they stand for
-inside Guild Wars 2. axidps and its plugin SDK are by
+Boon icons © ArenaNet. With axidps 1.1.5 and later the plugin draws axidps's own boon icons
+(`axidps.buffIcon`, SVGs that stay sharp at any size); the 32 × 32 PNGs bundled in `icons/` from
+render.guildwars2.com are for older axidps, or an icon that doesn't load, and are there only for
+showing the boons they stand for inside Guild Wars 2. axidps and its plugin SDK are by
 darkharasho.

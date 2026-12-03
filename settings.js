@@ -52,8 +52,9 @@
 
   function picture(def) {
     const c = "#" + def.color.toString(16).padStart(6, "0");
-    // Only the picture: the boon's colour behind it until it loads, never letters.
-    return `<span class="ic" style="background:${c}"><img src="${def.icon}" alt=""></span>`;
+    // Only the picture (axidps's SVG with axidps 1.1.5 and later, else the bundled PNG): the
+    // boon's colour behind it until it loads, never letters.
+    return `<span class="ic" style="background:${c}"><img src="${C.iconSrc(def, axidps)}" data-png="${def.icon}" alt=""></span>`;
   }
 
   // A speaker, with sound waves when the boon says its name as it drops, crossed out when not.
@@ -83,8 +84,13 @@
         `<span class="pick" data-tip="${at >= 0 ? "click to stop tracking it" : "click to track it"}">` +
         picture(def) + `<span class="n">${name}</span></span>` + spk + ord + `</div>`;
     }).join("");
-    // A picture that can't load leaves the plain colour, not a broken-image mark.
-    list.querySelectorAll(".ic img").forEach(img => img.addEventListener("error", () => { img.style.visibility = "hidden"; }, {once: true}));
+    // axidps's SVG that can't load falls back to the bundled PNG; a PNG that can't load leaves the
+    // plain colour, not a broken-image mark.
+    list.querySelectorAll(".ic img").forEach(img => img.addEventListener("error", function failed() {
+      if (img.getAttribute("src") !== img.dataset.png) { img.src = img.dataset.png; return; }
+      img.style.visibility = "hidden";
+      img.removeEventListener("error", failed);
+    }));
     showFit();
     syncSliders();
     drawPictures();
@@ -125,12 +131,14 @@
   const sampleIcons = new Map(); // icon file -> Image, drawn once it has loaded
 
   function sampleIcon(def) {
-    let img = sampleIcons.get(def.icon);
+    const src = C.iconSrc(def, axidps);
+    let img = sampleIcons.get(src);
     if (!img) {
       img = new Image();
       img.onload = drawPictures;
-      img.src = def.icon;
-      sampleIcons.set(def.icon, img);
+      img.onerror = () => { if (img.getAttribute("src") !== def.icon) img.src = def.icon; };
+      img.src = src;
+      sampleIcons.set(src, img);
     }
     return img.complete && img.naturalWidth > 0 ? img : null;
   }
