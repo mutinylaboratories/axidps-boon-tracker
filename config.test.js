@@ -66,13 +66,16 @@ test("sliders snap to their steps and match the drawing's defaults", () => {
   for (const s of C.SLIDERS) assert.equal(plain[field[s.key]], s.def, s.key);
 });
 
-test("a boon's picture: axidps's SVG when the SDK has buffIcon, else the bundled PNG", () => {
+test("a boon's icon: axidps's own SVG when the SDK has buffIcon, else none", () => {
   const stab = M.find(1122);
-  assert.equal(C.iconSrc(stab, {}), "icons/stability.png", "axidps 1.1.4 and earlier");
-  assert.equal(C.iconSrc(stab, undefined), "icons/stability.png");
-  assert.equal(C.iconSrc(stab, {buffIcon: id => `/_sdk/icons/buffs/${id === 1122 ? "stability" : "x"}.svg`}),
+  assert.equal(C.iconUrl(stab, {buffIcon: id => `/_sdk/icons/buffs/${id === 1122 ? "stability" : "x"}.svg`}),
     "/_sdk/icons/buffs/stability.svg");
-  assert.equal(C.iconSrc(stab, {buffIcon: () => ""}), "icons/stability.png", "a buff axidps has no icon for");
+  assert.equal(C.iconUrl(stab, {}), "", "axidps 1.1.4 and earlier");
+  assert.equal(C.iconUrl(stab, undefined), "");
+  assert.equal(C.iconUrl(stab, {buffIcon: () => ""}), "", "a buff axidps has no icon for");
+  assert.equal(C.iconUrl(stab, {buffIcon: () => null}), "");
+  assert.equal(C.color(stab), "#e89226");
+  assert.equal(C.color(M.find(873)), "#e8df9a");
 });
 
 test("dragging a boon moves it and keeps hidden boons in their places", () => {

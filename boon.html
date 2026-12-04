@@ -7,9 +7,11 @@
 <script src="alert.js"></script>
 <style>
   body { margin: 0; padding: 0; line-height: 0; }
-  canvas { display: block; }
+  /* The boons' icons are page images (boonDraw.iconLayer) under the canvas, which draws the rest. */
+  #stage { position: relative; }
+  canvas { display: block; position: relative; }
   #note { line-height: normal; color: var(--dim); padding: 6px 8px; max-width: 220px; }
 </style>
 <p id="note" hidden></p>
-<canvas id="boon" width="128" height="128"></canvas>
+<div id="stage"><canvas id="boon" width="128" height="128"></canvas></div>
 <script src="boon.js"></script>

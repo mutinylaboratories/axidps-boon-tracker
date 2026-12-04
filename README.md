@@ -107,15 +107,17 @@ What axidps's combat feed and plugin windows allow:
   one of them, so the boons share one window.
 - **Nothing from before the plugin loaded.** A boon you already had shows from when it is next
   applied.
+- **The icons come from axidps 1.1.5 or later.** The plugin bundles none: it shows axidps's own.
+  With an older axidps each boon is a plain shape in its colour, and the window says to update.
 
 ## Developing
 
-- `node --test` runs the model's tests (`model.test.js`).
+- `node --test` runs the tests (`*.test.js`: the buff model, settings, alerts and drawing).
 - `node dev/serve.js` serves the window with a stand-in SDK that plays a 20-second scripted
   fight: open `http://127.0.0.1:8712/boon.html?boons=1122,740&size=96` (any setting can go in
   the query string; `edit=1` is Arrange mode, `scenario=none` sends nothing, `sdk=1.1.4` leaves
-  out axidps 1.1.5's `buffIcon` so the bundled icons show, `sdk=broken` gives icon URLs that
-  don't load; axidps's own boon SVGs are served from the installed axidps), or
+  out axidps 1.1.5's `buffIcon` and `sdk=broken` gives icon URLs that don't load, to see the
+  plain shapes; axidps's boon icons are served from the installed axidps), or
   `settings.html` for the boon picker (what it would send shows in the console). axidps's own
   `axidps plugin preview` won't frame a `combat` plugin that isn't verified, so this is the way
   to look at it without a pass.
@@ -124,11 +126,10 @@ What axidps's combat feed and plugin windows allow:
   `boon-tracker.zip`), which the axidps plugin store lists by itself once the first version is in.
 - `axidps plugin check .` checks the manifest. `node dev/make-manifest.js axidps-plugin.json`
   writes it (edit the script, not the JSON).
-- `node dev/fetch-icons.js` downloads the bundled icons again and checks each is a 32×32 PNG.
 - The README's pictures are in `media/` (not copied to the game). With `node dev/serve.js`
   running, `http://127.0.0.1:8712/dev/readme-art.html` draws the setting pictures with the
-  plugin's own drawing code and saves them there; `sliders.png` and `track.png` are screenshots of
-  `settings.html` at 600 px wide.
+  plugin's own drawing code and axidps's Stability icon, and saves them there; `sliders.png`
+  and `track.png` are screenshots of `settings.html` at 600 px wide (`bg=%23141821`).
 - `node dev/make-voices.js [voice]` records the spoken alerts in `sounds/` ("Stability down" and so on) with
   a Windows text-to-speech voice (Microsoft Zira Desktop unless another is named), trims the
   silence, and checks each is a WAV axidps plays (16-bit PCM, at most 512 KB and 10 s).
@@ -144,13 +145,13 @@ What axidps's combat feed and plugin windows allow:
   without a game restart; turning the plugin off and on in the hub loads it afresh too.
 
 Files: `model.js` (the buff model and countdown text, no DOM), `config.js` (the settings both
-windows read), `draw.js` (the canvas drawing), `boon.html`/`boon.js` (the boons window),
-`settings.html`/`settings.js` (the settings page), `axidps-plugin.json`.
+windows read), `draw.js` (the drawing), `boon.html`/`boon.js` (the boons window),
+`settings.html`/`settings.js` (the settings page), `axidps-plugin.json`. Each boon's icon is a page
+image under the canvas (`draw.js` places them): axidps's browser shows an SVG as an image but
+draws nothing from one on a canvas.
 
 ## Credits
 
-Boon icons © ArenaNet. With axidps 1.1.5 and later the plugin draws axidps's own boon icons
-(`axidps.buffIcon`, SVGs that stay sharp at any size); the 32 × 32 PNGs bundled in `icons/` from
-render.guildwars2.com are for older axidps, or an icon that doesn't load, and are there only for
-showing the boons they stand for inside Guild Wars 2. axidps and its plugin SDK are by
+Boon icons © ArenaNet. The plugin bundles none: it shows the ones axidps ships with its meter
+(`axidps.buffIcon`), SVGs that stay sharp at any size. axidps and its plugin SDK are by
 darkharasho.

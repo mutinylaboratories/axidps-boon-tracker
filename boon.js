@@ -10,6 +10,7 @@
   const alerts = A.create();
   const ended = []; // boon ids whose buff_end came since the alert last looked
   const canvas = document.getElementById("boon");
+  const stage = document.getElementById("stage");
   const note = document.getElementById("note");
   const ctx = canvas.getContext("2d");
   const clock = () => (window.performance && performance.now ? performance.now() : Date.now());
@@ -23,30 +24,18 @@
   let font = "sans-serif";
   let shape = "";
   let lastDrawn = ""; // what the canvas shows now (see frame)
-  const images = new Map(); // icon file -> {img, ok}
 
-  // The boon's game icon, from the plugin's own icons/ folder, once it has loaded (a moment
-  // after the window opens); until then the boon isn't drawn.
-  // axidps's own SVG with axidps 1.1.5 and later (C.iconSrc); one that fails to load falls back to
-  // the bundled PNG.
-  function icon(def) {
-    const src = C.iconSrc(def, axidps);
-    let e = images.get(src);
-    if (!e) {
-      const img = new Image();
-      e = {img, ok: false};
-      const entry = e;
-      img.onload = () => { entry.ok = true; };
-      img.onerror = () => {
-        if (img.src.endsWith(def.icon)) { console.error(`the icon ${def.icon} for ${def.name} did not load`); return; }
-        console.warn(`axidps's icon ${src} for ${def.name} did not load; using the bundled one`);
-        img.src = def.icon;
-      };
-      img.src = src;
-      images.set(src, e);
-    }
-    return e.ok ? e.img : null;
-  }
+  // Each boon's icon is axidps's own SVG, a page image under the canvas (D.iconLayer): axidps's
+  // browser draws nothing from an SVG on a canvas. A boon without one (axidps before 1.1.5, or
+  // an icon that didn't load) is drawn as its shape in its colour.
+  const failed = new Set();
+  const icons = D.iconLayer(stage, canvas, src => {
+    if (failed.has(src)) return;
+    failed.add(src);
+    console.warn(`axidps's icon ${src} did not load; drawing the boon's shape instead`);
+    lastDrawn = "";
+  });
+  const iconOf = def => { const u = C.iconUrl(def, axidps); return u && !failed.has(u) ? u : ""; };
 
   // A boon dropped: its name, said through axidps ("Stability down"; the volume is axidps's
   // plugin sound volume).
@@ -99,7 +88,7 @@
       if (dropped) raise(dropped);
     }
     if (!shown.length) {
-      if (shape !== "hidden") { shape = "hidden"; canvas.style.display = "none"; lastDrawn = ""; }
+      if (shape !== "hidden") { shape = "hidden"; stage.style.display = "none"; lastDrawn = ""; }
       geom = null;
       return;
     }
@@ -124,7 +113,7 @@
     const next = `${w}x${h}@${dpr}`;
     if (shape !== next) {
       shape = next;
-      canvas.style.display = "block";
+      stage.style.display = "block";
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       canvas.width = Math.ceil(w * dpr);
@@ -139,26 +128,37 @@
     const looks = x => x && [x.id, x.s.active, x.s.stacks, x.s.permanent, M.countdownText(x.s, cfg.decimals),
       cfg.sweep && x.s.active && !x.s.permanent && x.s.peak_ms > 0
         ? Math.round(lay.size * k * (1 - Math.min(1, x.s.remaining_ms / x.s.peak_ms))) : 0,
-      cfg.uptime && x.s.active ? Math.floor(x.s.uptime_ms / 1000) : 0, !!icon(M.find(x.id))];
+      cfg.uptime && x.s.active ? Math.floor(x.s.uptime_ms / 1000) : 0, iconOf(M.find(x.id))];
     const pulsing = shown.concat(held).some(x => x && D.warning(cfg, x.s));
     const key = JSON.stringify([next, cfg, shown.map(looks), looks(held), held && [drag.x, drag.y]]);
     if (!pulsing && key === lastDrawn) return;
     lastDrawn = key;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    const box = D.iconBox(lay.icon[0], lay.icon[1], lay.size);
+    const items = [];
+    // One boon with its top left corner at (ox, oy) in CSS px: its icon placed, the rest drawn.
+    const place = (id, s, ox, oy) => {
+      const def = M.find(id);
+      const src = iconOf(def);
+      if (src) {
+        const look = D.iconLook(cfg, s);
+        items.push({src, x: `${ox + box[0] * scale}px`, y: `${oy + box[1] * scale}px`,
+          w: `${box[2] * scale}px`, h: `${box[3] * scale}px`, opacity: look.opacity, filter: look.filter});
+      }
+      ctx.setTransform(k, 0, 0, k, ox * dpr, oy * dpr);
+      D.drawBoon(ctx, lay, cfg, s, local / 1000, M, src ? null : C.color(def));
+    };
     g.cells.forEach(([col, row], i) => {
-      if (!shown[i]) return;
-      const {id, s} = shown[i];
-      ctx.setTransform(k, 0, 0, k, col * pitch[0] * dpr, row * pitch[1] * dpr);
-      D.drawBoon(ctx, lay, cfg, id, s, local / 1000, icon(M.find(id)), M);
+      if (shown[i]) place(shown[i].id, shown[i].s, col * pitch[0], row * pitch[1]);
     });
     if (held) {
-      // The dragged boon follows the mouse, kept inside the window.
+      // The dragged boon follows the mouse, kept inside the window, over the others.
       const x = Math.max(0, Math.min(w - lay.total[0] * scale, drag.x - drag.grab[0]));
       const y = Math.max(0, Math.min(h - lay.total[1] * scale, drag.y - drag.grab[1]));
-      ctx.setTransform(k, 0, 0, k, x * dpr, y * dpr);
-      D.drawBoon(ctx, lay, cfg, held.id, held.s, local / 1000, icon(M.find(held.id)), M);
+      place(held.id, held.s, x, y);
     }
+    icons.show(items);
   }
 
   // ---- Dragging a boon to another place in the grid ----
@@ -244,6 +244,10 @@
       note.textContent = "Boon Tracker needs a newer axidps (one with the combat feed).";
       note.hidden = false;
       return;
+    }
+    if (typeof axidps.buffIcon !== "function") {
+      note.textContent = "Update axidps to 1.1.5 or later for the boon icons.";
+      note.hidden = false;
     }
     // Ask the settings page for the current settings (it also sends them whenever they change).
     if (typeof axidps.send === "function") axidps.send(C.CHANNEL, {ask: true});

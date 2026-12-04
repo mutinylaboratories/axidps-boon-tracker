@@ -26,12 +26,12 @@
     settings: {get: () => ({...settings}), set(v) { console.info("settings.set", JSON.stringify(v)); }},
     send(channel, data) { console.info("send", channel, JSON.stringify(data)); },
     // axidps 1.1.5's buffIcon (the meter's SVGs, served by dev/serve.js from the installed
-    // axidps); `sdk=1.1.4` in the query string leaves it out, as older axidps does.
+    // axidps); `sdk=1.1.4` in the query string leaves it out, as older axidps does, and
+    // `sdk=broken` gives URLs that don't load: either way each boon is its shape in its colour.
     ...(q.get("sdk") === "1.1.4" ? {} : {buffIcon(buff) {
       const files = {743: "aegis", 30328: "alacrity", 725: "fury", 740: "might", 717: "protection", 1187: "quickness",
         718: "regeneration", 26980: "resistance", 873: "resolution", 1122: "stability", 719: "swiftness", 726: "vigor"};
       const f = files[Number(buff)];
-      // `sdk=broken`: URLs that don't load, to see the bundled icons take over.
       return f ? `/_sdk/icons/buffs/${q.get("sdk") === "broken" ? "missing-" : ""}${f}.svg` : "";
     }}),
     toast(text, kind) { console.info("toast", kind || "info", text); },

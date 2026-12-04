@@ -163,9 +163,6 @@ test("every boon is found by id and by name, once", () => {
   for (const b of M.BOONS) {
     assert.equal(M.find(b.id), b);
     assert.equal(M.findByName(b.name), b);
-    assert.equal(b.icon, `icons/${b.name.toLowerCase()}.png`);
-    assert.ok(require("node:fs").existsSync(require("node:path").join(__dirname, b.icon)), `${b.icon} is bundled`);
-    assert.match(b.source, /^[0-9A-F]{40}\/\d+\.png$/);
     assert.equal(b.voice, `sounds/${b.name.toLowerCase()}.wav`);
     const wav = require("node:fs").readFileSync(require("node:path").join(__dirname, b.voice));
     assert.ok(wav.toString("ascii", 0, 4) === "RIFF" && wav.length <= 512 * 1024, `${b.voice} is a WAV axidps plays`);

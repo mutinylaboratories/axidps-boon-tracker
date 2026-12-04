@@ -14,38 +14,23 @@
   const INTENSITY = "intensity";
   const DURATION = "duration";
 
-  // The twelve standard boons. `icon` is the boon's picture, bundled in this folder; `source`
-  // is where it came from on render.guildwars2.com (the file axidps's own meter shows), which
-  // dev/fetch-icons.js downloads it from again. `voice` is the spoken alert ("Stability down"),
-  // recorded by dev/make-voices.js.
+  // The twelve standard boons. Their icons are axidps's own (config.js iconUrl). `voice` is the
+  // spoken alert ("Stability down"), recorded by dev/make-voices.js.
   const BOONS = [
-    {id: 1122, name: "Stability", stacking: INTENSITY, max: 25, color: 0xe89226,
-      icon: "icons/stability.png", voice: "sounds/stability.wav", source: "3D3A1C2D6D791C05179AB871902D28782C65C244/415959.png"},
-    {id: 740, name: "Might", stacking: INTENSITY, max: 25, color: 0xd9432f,
-      icon: "icons/might.png", voice: "sounds/might.wav", source: "2FA9DF9D6BC17839BBEA14723F1C53D645DDB5E1/102852.png"},
-    {id: 725, name: "Fury", stacking: DURATION, max: 9, color: 0xe04a2a,
-      icon: "icons/fury.png", voice: "sounds/fury.wav", source: "96D90DF84CAFE008233DD1C2606A12C1A0E68048/102842.png"},
-    {id: 1187, name: "Quickness", stacking: DURATION, max: 5, color: 0xb44bd6,
-      icon: "icons/quickness.png", voice: "sounds/quickness.wav", source: "D4AB6401A6D6917C3D4F230764452BCCE1035B0D/1012835.png"},
-    {id: 30328, name: "Alacrity", stacking: DURATION, max: 9, color: 0x7e5bd1,
-      icon: "icons/alacrity.png", voice: "sounds/alacrity.wav", source: "4FDAC2113B500104121753EF7E026E45C141E94D/1938787.png"},
-    {id: 717, name: "Protection", stacking: DURATION, max: 5, color: 0x3e8ed8,
-      icon: "icons/protection.png", voice: "sounds/protection.wav", source: "CD77D1FAB7B270223538A8F8ECDA1CFB044D65F4/102834.png"},
-    {id: 718, name: "Regeneration", stacking: DURATION, max: 5, color: 0x4cb86a,
-      icon: "icons/regeneration.png", voice: "sounds/regeneration.wav", source: "F69996772B9E18FD18AD0AABAB25D7E3FC42F261/102835.png"},
-    {id: 726, name: "Vigor", stacking: DURATION, max: 5, color: 0x68c9a6,
-      icon: "icons/vigor.png", voice: "sounds/vigor.wav", source: "58E92EBAF0DB4DA7C4AC04D9B22BCA5ECF0100DE/102843.png"},
-    {id: 743, name: "Aegis", stacking: DURATION, max: 5, color: 0x5fa8e8,
-      icon: "icons/aegis.png", voice: "sounds/aegis.wav", source: "DFB4D1B50AE4D6A275B349E15B179261EE3EB0AF/102854.png"},
-    {id: 719, name: "Swiftness", stacking: DURATION, max: 9, color: 0xe0c85a,
-      icon: "icons/swiftness.png", voice: "sounds/swiftness.wav", source: "20CFC14967E67F7A3FD4A4B8722B4CF5B8565E11/102836.png"},
-    {id: 26980, name: "Resistance", stacking: DURATION, max: 5, color: 0xd8a94a,
-      icon: "icons/resistance.png", voice: "sounds/resistance.wav", source: "50BAC1B8E10CFAB9E749A5D910D4A9DCF29EBB7C/961398.png"},
-    {id: 873, name: "Resolution", stacking: DURATION, max: 5, color: 0xe8df9a,
-      icon: "icons/resolution.png", voice: "sounds/resolution.wav", source: "D104A6B9344A2E2096424A3C300E46BC2926E4D7/2440718.png"},
+    {id: 1122, name: "Stability", stacking: INTENSITY, max: 25, color: 0xe89226, voice: "sounds/stability.wav"},
+    {id: 740, name: "Might", stacking: INTENSITY, max: 25, color: 0xd9432f, voice: "sounds/might.wav"},
+    {id: 725, name: "Fury", stacking: DURATION, max: 9, color: 0xe04a2a, voice: "sounds/fury.wav"},
+    {id: 1187, name: "Quickness", stacking: DURATION, max: 5, color: 0xb44bd6, voice: "sounds/quickness.wav"},
+    {id: 30328, name: "Alacrity", stacking: DURATION, max: 9, color: 0x7e5bd1, voice: "sounds/alacrity.wav"},
+    {id: 717, name: "Protection", stacking: DURATION, max: 5, color: 0x3e8ed8, voice: "sounds/protection.wav"},
+    {id: 718, name: "Regeneration", stacking: DURATION, max: 5, color: 0x4cb86a, voice: "sounds/regeneration.wav"},
+    {id: 726, name: "Vigor", stacking: DURATION, max: 5, color: 0x68c9a6, voice: "sounds/vigor.wav"},
+    {id: 743, name: "Aegis", stacking: DURATION, max: 5, color: 0x5fa8e8, voice: "sounds/aegis.wav"},
+    {id: 719, name: "Swiftness", stacking: DURATION, max: 9, color: 0xe0c85a, voice: "sounds/swiftness.wav"},
+    {id: 26980, name: "Resistance", stacking: DURATION, max: 5, color: 0xd8a94a, voice: "sounds/resistance.wav"},
+    {id: 873, name: "Resolution", stacking: DURATION, max: 5, color: 0xe8df9a, voice: "sounds/resolution.wav"},
   ];
   const STABILITY = 1122;
-  const ICON_SOURCE = "https://render.guildwars2.com/file/";
 
   // A duration at or above this has no end. The feed turns the DLL's i32::MAX into `null`, but
   // the DLL also sends u32::MAX (and u32::MAX - 1 for a stack waiting behind it).
@@ -226,7 +211,7 @@
     return {active: true, stacks: 3, remaining_ms: remaining, permanent: false, peak_ms: 8000, uptime_ms: t * 1000};
   }
 
-  const api = {create, countdownText, preview, find, findByName, BOONS, STABILITY, ICON_SOURCE, INACTIVE, ENDLESS};
+  const api = {create, countdownText, preview, find, findByName, BOONS, STABILITY, INACTIVE, ENDLESS};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.boonModel = api;
 })(typeof window !== "undefined" ? window : globalThis);

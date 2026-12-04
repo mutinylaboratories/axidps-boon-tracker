@@ -6,6 +6,7 @@
 
   const M = window.boonModel;
   const C = window.boonConfig;
+  const D = window.boonDraw;
   const known = id => !!M.find(id);
   const list = document.getElementById("boons");
   const fit = document.getElementById("fit");
@@ -50,11 +51,16 @@
 
   const save = boons => commit({boons});
 
+  // The boons' icons are axidps's own SVGs (C.iconUrl), as page images: on a canvas axidps's
+  // browser draws nothing from an SVG. A boon without one (axidps before 1.1.5, or an icon that
+  // didn't load) shows its colour.
+  const failed = new Set();
+  const iconOf = def => { const u = C.iconUrl(def, axidps); return u && !failed.has(u) ? u : ""; };
+
   function picture(def) {
-    const c = "#" + def.color.toString(16).padStart(6, "0");
-    // Only the picture (axidps's SVG with axidps 1.1.5 and later, else the bundled PNG): the
-    // boon's colour behind it until it loads, never letters.
-    return `<span class="ic" style="background:${c}"><img src="${C.iconSrc(def, axidps)}" data-png="${def.icon}" alt=""></span>`;
+    const url = iconOf(def);
+    // The icon on the boon's colour until it loads, never letters; the colour alone without one.
+    return `<span class="ic" style="background:${C.color(def)}">${url ? `<img src="${axidps.esc(url)}" alt="">` : ""}</span>`;
   }
 
   // A speaker, with sound waves when the boon says its name as it drops, crossed out when not.
@@ -84,13 +90,14 @@
         `<span class="pick" data-tip="${at >= 0 ? "click to stop tracking it" : "click to track it"}">` +
         picture(def) + `<span class="n">${name}</span></span>` + spk + ord + `</div>`;
     }).join("");
-    // axidps's SVG that can't load falls back to the bundled PNG; a PNG that can't load leaves the
-    // plain colour, not a broken-image mark.
-    list.querySelectorAll(".ic img").forEach(img => img.addEventListener("error", function failed() {
-      if (img.getAttribute("src") !== img.dataset.png) { img.src = img.dataset.png; return; }
-      img.style.visibility = "hidden";
-      img.removeEventListener("error", failed);
-    }));
+    // An icon that has loaded takes the colour away; one that can't load leaves the plain colour,
+    // not a broken-image mark.
+    list.querySelectorAll(".ic img").forEach(img => {
+      const loaded = () => { img.parentElement.style.background = "transparent"; };
+      if (img.complete && img.naturalWidth > 0) loaded();
+      else img.addEventListener("load", loaded);
+      img.addEventListener("error", () => { img.style.visibility = "hidden"; });
+    });
     showFit();
     syncSliders();
     drawPictures();
@@ -114,13 +121,18 @@
       tile.dataset.value = text;
       const pic = document.createElement("div");
       pic.className = "pic";
+      // The sample's icon is a page image under its canvas, as in the boons window.
+      const stage = document.createElement("div");
+      stage.className = "stage";
       const canvas = document.createElement("canvas");
-      pic.append(canvas);
+      stage.append(canvas);
+      pic.append(stage);
       const label = document.createElement("span");
       label.textContent = text;
       tile.append(pic, label);
       box.append(tile);
-      return {tile, canvas, value};
+      const icons = D.iconLayer(stage, canvas, src => { if (!failed.has(src)) { failed.add(src); drawPictures(); } });
+      return {tile, canvas, stage, icons, value};
     });
     box.addEventListener("click", e => {
       const tile = e.target.closest(".pos");
@@ -128,21 +140,6 @@
     });
     return {...p, tiles};
   });
-  const sampleIcons = new Map(); // icon file -> Image, drawn once it has loaded
-
-  function sampleIcon(def) {
-    const src = C.iconSrc(def, axidps);
-    let img = sampleIcons.get(src);
-    if (!img) {
-      img = new Image();
-      img.onload = drawPictures;
-      img.onerror = () => { if (img.getAttribute("src") !== def.icon) img.src = def.icon; };
-      img.src = src;
-      sampleIcons.set(src, img);
-    }
-    return img.complete && img.naturalWidth > 0 ? img : null;
-  }
-
   // Each sample uses the page's other settings (countdown place, tenths, stacks, sweep, countdown
   // size, warning), at one small size and full opacity, with the first boon chosen (Stability if
   // none). A hidden boon is shown as the empty place it leaves.
@@ -150,29 +147,34 @@
     const font = getComputedStyle(document.body).getPropertyValue("--font").trim() || "sans-serif";
     const base = C.normalize(current, known, font);
     const def = M.find(chosen()[0]) || M.find(M.STABILITY);
-    const img = sampleIcon(def);
+    const src = iconOf(def);
     const dpr = window.devicePixelRatio || 1;
     for (const p of pickers) {
       for (const t of p.tiles) {
         // A boon that is down has no countdown, so its samples need no room for one.
         const cfg = {...base, ...(p.field === "down" ? {textPos: "over"} : {}), [p.field]: t.value, size: SAMPLE_SIZE, opacity: 1};
         const ctx = t.canvas.getContext("2d");
-        const lay = window.boonDraw.layout(ctx, cfg);
+        const lay = D.layout(ctx, cfg);
         const w = Math.ceil(lay.total[0]), h = Math.ceil(lay.total[1]);
         t.canvas.width = Math.ceil(w * dpr);
         t.canvas.height = Math.ceil(h * dpr);
-        t.canvas.style.width = `${w}px`;
+        t.stage.style.width = `${w}px`;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
+        const items = [];
         if (p.field === "down" && t.value === "hide") {
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = "rgba(160,170,185,0.6)";
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(lay.icon[0] + 1, lay.icon[1] + 1, SAMPLE_SIZE - 2, SAMPLE_SIZE - 2);
-          ctx.setLineDash([]);
-        } else if (img) {
-          window.boonDraw.drawBoon(ctx, lay, cfg, def.id, p.state, 0, img, M);
+          D.dashedShield(ctx, lay);
+        } else {
+          if (src) {
+            // In percent of the sample, which a narrow page draws smaller.
+            const [bx, by, bw, bh] = D.iconBox(lay.icon[0], lay.icon[1], lay.size);
+            const pct = (v, of) => `${(v / of) * 100}%`;
+            const look = D.iconLook(cfg, p.state);
+            items.push({src, x: pct(bx, w), y: pct(by, h), w: pct(bw, w), h: pct(bh, h), opacity: look.opacity, filter: look.filter});
+          }
+          D.drawBoon(ctx, lay, cfg, p.state, 0, M, src ? null : C.color(def));
         }
+        t.icons.show(items);
         t.tile.classList.toggle("on", t.value === base[p.field]);
       }
     }

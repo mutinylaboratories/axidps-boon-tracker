@@ -10,7 +10,7 @@ const settings = [
   {key: "alert-fight", type: "toggle", label: "Alert only in a fight", default: true},
 ];
 const m = {
-  id: "darkredbeard.boon-tracker", name: "Boon Tracker", icon: "footprints", accent: "#5b8c3a", version: "1.0.2", author: "darkredbeard", api: 1,
+  id: "darkredbeard.boon-tracker", name: "Boon Tracker", icon: "footprints", accent: "#5b8c3a", version: "1.1.0", author: "darkredbeard", api: 1,
   permissions: ["combat"], channels: ["darkredbeard.boon-tracker"],
   windows: [
     {id: "boons", title: "Boon Tracker", entry: "boon.html", description: "your boons, big, with their countdowns",

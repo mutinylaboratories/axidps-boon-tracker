@@ -1,15 +1,29 @@
-// Boon Tracker's drawing on a 2D canvas: each boon's icon, its countdown, stack count, sweep and
-// warning. Loaded in a page it sets `boonDraw`.
+// How Boon Tracker shows a boon: its icon as a page image (axidps's own SVG), and over it, on a
+// 2D canvas, its countdown, stack count, sweep and outlines. axidps's browser shows an SVG as an
+// image but draws nothing from one on a canvas, so the icon can't be part of the canvas.
+// Loaded in a page it sets `boonDraw`.
 (function (root) {
   "use strict";
 
   const rgba = (r, g, b, a) => `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a))})`;
 
-  // The icon's outline: a square with a peaked top, at (x, y) with side s, inset by a fraction.
+  // axidps's boon icons (axidps.buffIcon) are 934 × 1019 pictures of one shape: a house, its peak
+  // at the top centre and its roof meeting the sides 21% of the way down, filling the picture.
+  const ICON_ASPECT = 934 / 1019;
+
+  // Where the icon goes in its square of side s at (x, y): [x, y, width, height], as tall as the
+  // square and centred across it.
+  function iconBox(x, y, s) {
+    const w = s * ICON_ASPECT;
+    return [x + (s - w) / 2, y, w, s];
+  }
+
+  // The icon's outline, inset by a fraction of its size.
   function shield(x, y, s, inset) {
-    const lo = inset, hi = 1 - inset, shoulder = 0.28 + inset * 0.4;
-    return [[x + s * 0.5, y + s * lo], [x + s * hi, y + s * shoulder], [x + s * hi, y + s * hi],
-      [x + s * lo, y + s * hi], [x + s * lo, y + s * shoulder]];
+    const [bx, by, bw, bh] = iconBox(x, y, s);
+    const l = bx + bw * (0.009 + inset), r = bx + bw * (0.991 - inset);
+    const top = by + bh * (0.008 + inset), shoulder = by + bh * (0.209 + inset * 0.4), bottom = by + bh * (0.991 - inset);
+    return [[bx + bw / 2, top], [r, shoulder], [r, bottom], [l, bottom], [l, shoulder]];
   }
 
   function path(ctx, pts) {
@@ -20,6 +34,25 @@
   }
 
   function fillPoly(ctx, pts, col) { path(ctx, pts); ctx.fillStyle = col; ctx.fill(); }
+
+  // The icon's page image: its opacity and a CSS filter. A boon that is down and dimmed is
+  // see-through and darkened to about 59%; down and red, it is drawn as it is and drawBoon tints
+  // it red.
+  function iconLook(cfg, s) {
+    if (s.active || cfg.down === "red") return {opacity: cfg.opacity, filter: ""};
+    return {opacity: cfg.opacity * 0.35, filter: "brightness(0.59)"};
+  }
+
+  // A dashed outline where the icon would be: the place a hidden boon leaves, in the pictures.
+  function dashedShield(ctx, lay) {
+    path(ctx, shield(lay.icon[0], lay.icon[1], lay.size, 0.02));
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = "rgba(160,170,185,0.6)";
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   // ---- Numbers: the theme's font, bold, with a dark outline ----
   // `~` (a boon with no end) is drawn as an infinity sign instead: two rings, outlined the same.
@@ -50,6 +83,7 @@
     }
     ctx.font = `700 ${px}px ${cfg.font}`;
     ctx.textBaseline = "top";
+    ctx.textAlign = "left"; // (x, y) is the number's top left, whatever the canvas was left with
     ctx.lineJoin = "round";
     ctx.lineWidth = Math.max(2, px * 0.12);
     ctx.strokeStyle = rgba(0, 0, 0, alpha);
@@ -59,7 +93,7 @@
     ctx.textBaseline = "alphabetic";
   }
 
-  // Where the parts go: the icon's side, the whole overlay, the icon's corner, the countdown's
+  // Where the parts go: the icon's square, the whole overlay, the icon's corner, the countdown's
   // size and the gap between them.
   function layout(ctx, cfg) {
     const size = cfg.size;
@@ -80,32 +114,31 @@
 
   const warning = (cfg, s) => s.active && !s.permanent && cfg.warnSeconds > 0 && s.remaining_ms < cfg.warnSeconds * 1000;
 
-  // One boon at one moment. `image` is the boon's loaded game icon, or null. Only the game icon
-  // is drawn: a boon whose icon hasn't loaded yet draws nothing at all (no stand-in); `false`
-  // says so.
-  function drawBoon(ctx, lay, cfg, boonId, s, timeS, image, model) {
+  // One boon at one moment, over its icon: the caller puts the icon's page image at iconBox,
+  // looking as iconLook says. `fill`: a colour to draw the icon's shape in instead, for a boon
+  // with no icon (axidps before 1.1.5, or an icon that didn't load).
+  function drawBoon(ctx, lay, cfg, s, timeS, model, fill) {
     const size = lay.size, x = lay.icon[0], y = lay.icon[1];
     const red = !s.active && cfg.down === "red";
-    const alpha = cfg.opacity * (s.active || red ? 1 : 0.35);
-    if (!image) return false;
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(image, x, y, size, size);
-    ctx.globalAlpha = 1;
+    if (fill) {
+      const look = iconLook(cfg, s);
+      ctx.globalAlpha = look.opacity;
+      fillPoly(ctx, shield(x, y, size, 0), fill);
+      if (look.filter) fillPoly(ctx, shield(x, y, size, 0), rgba(0, 0, 0, 0.41));
+      ctx.globalAlpha = 1;
+    }
     if (!s.active) {
-      // Dimmed: darkened to about 59% (a tint of 150/255). Red: tinted red and outlined in red,
-      // steady (the warning's outline pulses). Either way on the icon's own pixels only.
-      ctx.globalCompositeOperation = "source-atop";
-      ctx.fillStyle = red ? rgba(225, 30, 20, 0.5) : rgba(0, 0, 0, 0.41);
-      ctx.fillRect(x, y, size, size);
-      ctx.globalCompositeOperation = "source-over";
       if (red) {
+        // Tinted red (the icon fills its outline, so the tint covers the icon and nothing else)
+        // and outlined in red, steady (the warning's outline pulses).
+        fillPoly(ctx, shield(x, y, size, 0), rgba(225, 30, 20, 0.5 * cfg.opacity));
         path(ctx, shield(x, y, size, 0.02));
         ctx.strokeStyle = rgba(255, 45, 30, cfg.opacity);
         ctx.lineWidth = Math.max(2, size * 0.05);
         ctx.lineJoin = "round";
         ctx.stroke();
       }
-      return true;
+      return;
     }
 
     if (cfg.sweep && !s.permanent && s.peak_ms > 0) {
@@ -137,23 +170,61 @@
     const col = warn ? rgba(255, 90, 70, cfg.opacity) : rgba(255, 255, 255, cfg.opacity);
     drawNumber(ctx, cfg, lay.textPx, at[0], at[1], col, cfg.opacity, text);
 
+    // The corner numbers sit inside the icon itself, which is a little narrower than its square.
+    const [bx, , bw] = iconBox(x, y, size);
     if (cfg.uptime && s.uptime_ms > 0) {
       const px = Math.max(9, size * 0.2);
       const t = String(Math.floor(s.uptime_ms / 1000));
       const us = measureNumber(ctx, cfg, px, t);
-      drawNumber(ctx, cfg, px, x + size * 0.05, y + size * 0.97 - us[1], rgba(180, 230, 255, cfg.opacity), cfg.opacity, t);
+      drawNumber(ctx, cfg, px, bx + bw * 0.06, y + size * 0.97 - us[1], rgba(180, 230, 255, cfg.opacity), cfg.opacity, t);
     }
 
     if (cfg.stacks && s.stacks > 1) {
       const px = Math.max(9, size * 0.24);
       const t = String(s.stacks);
       const ss = measureNumber(ctx, cfg, px, t);
-      drawNumber(ctx, cfg, px, x + size * 0.95 - ss[0], y + size * 0.97 - ss[1], rgba(255, 255, 255, cfg.opacity), cfg.opacity, t);
+      drawNumber(ctx, cfg, px, bx + bw * 0.94 - ss[0], y + size * 0.97 - ss[1], rgba(255, 255, 255, cfg.opacity), cfg.opacity, t);
     }
-    return true;
   }
 
-  const api = {layout, drawBoon, warning, shield};
+  // The icons of one canvas, as page images in `host` under `canvas`. show(items) puts one image
+  // per item, {src, x, y, w, h, opacity, filter} with x to h as CSS lengths, and hides the rest;
+  // it changes only what differs from last time. `failed(src)` is told of an icon that doesn't
+  // load.
+  function iconLayer(host, canvas, failed = () => {}) {
+    const imgs = [];
+    const was = [];
+    function show(items) {
+      items.forEach((it, i) => {
+        let img = imgs[i];
+        if (!img) {
+          img = document.createElement("img");
+          img.alt = "";
+          img.draggable = false;
+          img.style.cssText = "position: absolute; pointer-events: none; user-select: none;";
+          img.addEventListener("error", () => failed(img.getAttribute("src")));
+          host.insertBefore(img, canvas);
+          imgs[i] = img;
+        }
+        const w = was[i] || {};
+        if (w.src !== it.src) img.setAttribute("src", it.src);
+        if (w.x !== it.x) img.style.left = it.x;
+        if (w.y !== it.y) img.style.top = it.y;
+        if (w.w !== it.w) img.style.width = it.w;
+        if (w.h !== it.h) img.style.height = it.h;
+        if (w.opacity !== it.opacity) img.style.opacity = String(it.opacity);
+        if (w.filter !== it.filter) img.style.filter = it.filter || "none";
+        if (w.hidden !== false) img.style.display = "block";
+        was[i] = {...it, hidden: false};
+      });
+      for (let i = items.length; i < imgs.length; i++) {
+        if (!was[i] || was[i].hidden !== true) { imgs[i].style.display = "none"; was[i] = {hidden: true}; }
+      }
+    }
+    return {show};
+  }
+
+  const api = {layout, drawBoon, warning, shield, iconBox, iconLook, dashedShield, iconLayer, ICON_ASPECT};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.boonDraw = api;
 })(typeof window !== "undefined" ? window : globalThis);

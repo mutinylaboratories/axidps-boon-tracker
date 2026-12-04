@@ -39,9 +39,21 @@ const PICTURES = [
   {name: "opacity", panels: [{label: "100%", cfg: {opacity: 1}}, {label: "50%", cfg: {opacity: 0.5}}]},
 ];
 
+// axidps's Stability icon, which dev/serve.js serves from the installed axidps. In the game it is a
+// page image under the canvas (axidps's browser draws no SVG on a canvas); an ordinary browser
+// draws it on the canvas, looking as D.iconLook says.
 const icon = new Image();
 icon.onload = drawAll;
-icon.src = "../icons/stability.png";
+icon.src = "/_sdk/icons/buffs/stability.svg";
+
+function drawIcon(ctx, lay, cfg, s) {
+  const look = D.iconLook(cfg, s);
+  ctx.save();
+  ctx.globalAlpha = look.opacity;
+  ctx.filter = look.filter || "none";
+  ctx.drawImage(icon, ...D.iconBox(lay.icon[0], lay.icon[1], lay.size));
+  ctx.restore();
+}
 
 function rounded(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -75,12 +87,10 @@ async function drawAll() {
       ctx.save();
       ctx.translate(ox, oy);
       if (p.hidden) {
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = "rgba(160,170,185,0.6)";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(p.lay.icon[0] + 1, p.lay.icon[1] + 1, SIZE - 2, SIZE - 2);
+        D.dashedShield(ctx, p.lay);
       } else {
-        D.drawBoon(ctx, p.lay, p.cfg, M.STABILITY, p.s || S, p.t || 0, icon, M);
+        drawIcon(ctx, p.lay, p.cfg, p.s || S);
+        D.drawBoon(ctx, p.lay, p.cfg, p.s || S, p.t || 0, M, null);
       }
       ctx.restore();
       ctx.font = `13px ${FONT}`;
