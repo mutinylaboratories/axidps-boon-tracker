@@ -3,7 +3,7 @@
   "name": "Boon Tracker",
   "icon": "footprints",
   "accent": "#5b8c3a",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "darkredbeard",
   "api": 1,
   "permissions": [
@@ -31,12 +31,6 @@
       "description": "which boons to track and how they look",
       "settings": [
         {
-          "key": "tenths",
-          "type": "toggle",
-          "label": "Tenths of a second below 10 s",
-          "default": true
-        },
-        {
           "key": "stacks",
           "type": "toggle",
           "label": "Stack count",
@@ -52,12 +46,6 @@
           "key": "sweep",
           "type": "toggle",
           "label": "Darken the icon as time runs out",
-          "default": true
-        },
-        {
-          "key": "alert-fight",
-          "type": "toggle",
-          "label": "Alert only in a fight",
           "default": true
         }
       ]

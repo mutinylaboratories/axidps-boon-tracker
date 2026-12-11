@@ -60,7 +60,7 @@ test("a stack without an end is permanent, whichever way the feed says so", () =
     const s = at(m, AEGIS, 3_600_000);
     assert.equal(s.active && s.permanent, true, String(d));
     assert.equal(s.remaining_ms, 0);
-    assert.equal(M.countdownText(s, true), "~");
+    assert.equal(M.countdownText(s), "~");
   }
   const zero = fed([buff(0, AEGIS, 0)]);
   assert.equal(at(zero, AEGIS, 0).active, false, "a zero duration is no stack");
@@ -115,40 +115,28 @@ test("uptime and the sweep's peak start again with each uptime", () => {
   assert.equal(s.peak_ms, 3000, "the most time left seen since it came back");
 });
 
-test("in a fight: you or your minion hit or were hit in the last 15 s", () => {
+test("hits, and boons on anyone else, are passed over", () => {
   const hit = (t, src, dst) => ({seq: t, t, type: "strike", src, dst, skill: 5, value: 100, result: "normal"});
-  const m = fed([buff(0, STAB, 1000)]);
-  assert.equal(m.fighting(1_000_500), false, "boons alone are no fight");
-  m.push({events: [hit(2000, OTHER, ME)], agents: agents()}, 1_002_000);
-  assert.equal(m.fighting(1_002_000), true);
-  assert.equal(m.fighting(1_016_999), true);
-  assert.equal(m.fighting(1_017_000), false, "15 s after the last hit");
-  // A hit between two others is not yours; your minion's is.
-  m.push({events: [hit(20_000, OTHER, 50)], agents: {...agents(), 50: {kind: "npc"}}}, 1_020_000);
-  assert.equal(m.fighting(1_020_000), false);
-  m.push({events: [hit(21_000, 60, OTHER)], agents: {...agents(), 60: {kind: "npc", master: ME}}}, 1_021_000);
-  assert.equal(m.fighting(1_021_000), true);
+  const m = fed([buff(0, STAB, 9000)], [hit(1000, OTHER, ME), hit(1100, ME, OTHER), buff(1200, QUICK, 5000, OTHER),
+    {seq: 5, t: 1300, type: "buff_end", src: 0, dst: OTHER, skill: STAB}]);
+  assert.equal(at(m, STAB, 2000).remaining_ms, 7000, "your Stability is untouched");
+  assert.equal(at(m, QUICK, 2000).active, false);
+  assert.deepEqual(Object.keys(m.status()).sort(), ["batches", "events", "me", "missed", "offset", "restarts", "synced"]);
+  assert.equal(m.push({events: [hit(3000, OTHER, ME)], agents: agents()}, 1_003_000), undefined, "a batch gives nothing back");
 });
 
-test("everything dropped at once is counted, so alerts can tell it from a boon running out", () => {
-  const m = fed([buff(0, STAB, 9000)]);
-  const before = m.status().forgets;
-  m.push({events: [{seq: 9, t: 1000, type: "state", src: ME, dst: 0, state: "dead"}], agents: agents()}, 1_001_000);
-  assert.equal(m.status().forgets, before + 1);
-});
-
-test("countdown text", () => {
+test("countdown text: whole seconds, rounded up, never finer", () => {
   const s = (remaining_ms, permanent = false) => ({active: true, stacks: 1, remaining_ms, permanent});
-  assert.equal(M.countdownText(s(4230), true), "4.2");
-  assert.equal(M.countdownText(s(4230), false), "5");
-  assert.equal(M.countdownText(s(9990), true), "10.0");
-  assert.equal(M.countdownText(s(10_000), true), "10");
-  assert.equal(M.countdownText(s(12_100), true), "13");
-  assert.equal(M.countdownText(s(40), true), "0.0");
-  assert.equal(M.countdownText(s(999_000), true), "999");
-  assert.equal(M.countdownText(s(1_000_000), true), "1h");
-  assert.equal(M.countdownText(s(3_600_001), true), "2h");
-  assert.equal(M.countdownText(s(0, true), true), "~");
+  assert.equal(M.countdownText(s(4230)), "5");
+  assert.equal(M.countdownText(s(9990)), "10");
+  assert.equal(M.countdownText(s(10_000)), "10");
+  assert.equal(M.countdownText(s(12_100)), "13");
+  assert.equal(M.countdownText(s(40)), "1");
+  assert.equal(M.countdownText(s(999_000)), "999");
+  assert.equal(M.countdownText(s(1_000_000)), "1h");
+  assert.equal(M.countdownText(s(3_600_001)), "2h");
+  assert.equal(M.countdownText(s(0, true)), "~");
+  for (let ms = 1; ms < 30_000; ms += 37) assert.match(M.countdownText(s(ms)), /^\d+$/, `${ms} ms`);
 });
 
 test("the preview loops", () => {
@@ -158,13 +146,10 @@ test("the preview loops", () => {
   assert.equal(M.preview(12.5).remaining_ms, 4500);
 });
 
-test("every boon is found by id and by name, once", () => {
+test("every boon is found by id, once, and carries nothing to say or play", () => {
   assert.equal(new Set(M.BOONS.map(b => b.id)).size, 12);
   for (const b of M.BOONS) {
     assert.equal(M.find(b.id), b);
-    assert.equal(M.findByName(b.name), b);
-    assert.equal(b.voice, `sounds/${b.name.toLowerCase()}.wav`);
-    const wav = require("node:fs").readFileSync(require("node:path").join(__dirname, b.voice));
-    assert.ok(wav.toString("ascii", 0, 4) === "RIFF" && wav.length <= 512 * 1024, `${b.voice} is a WAV axidps plays`);
+    assert.deepEqual(Object.keys(b).sort(), ["color", "id", "max", "name", "stacking"]);
   }
 });

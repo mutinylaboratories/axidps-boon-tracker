@@ -14,21 +14,20 @@
   const INTENSITY = "intensity";
   const DURATION = "duration";
 
-  // The twelve standard boons. Their icons are axidps's own (config.js iconUrl). `voice` is the
-  // spoken alert ("Stability down"), recorded by dev/make-voices.js.
+  // The twelve standard boons. Their icons are axidps's own (config.js iconUrl).
   const BOONS = [
-    {id: 1122, name: "Stability", stacking: INTENSITY, max: 25, color: 0xe89226, voice: "sounds/stability.wav"},
-    {id: 740, name: "Might", stacking: INTENSITY, max: 25, color: 0xd9432f, voice: "sounds/might.wav"},
-    {id: 725, name: "Fury", stacking: DURATION, max: 9, color: 0xe04a2a, voice: "sounds/fury.wav"},
-    {id: 1187, name: "Quickness", stacking: DURATION, max: 5, color: 0xb44bd6, voice: "sounds/quickness.wav"},
-    {id: 30328, name: "Alacrity", stacking: DURATION, max: 9, color: 0x7e5bd1, voice: "sounds/alacrity.wav"},
-    {id: 717, name: "Protection", stacking: DURATION, max: 5, color: 0x3e8ed8, voice: "sounds/protection.wav"},
-    {id: 718, name: "Regeneration", stacking: DURATION, max: 5, color: 0x4cb86a, voice: "sounds/regeneration.wav"},
-    {id: 726, name: "Vigor", stacking: DURATION, max: 5, color: 0x68c9a6, voice: "sounds/vigor.wav"},
-    {id: 743, name: "Aegis", stacking: DURATION, max: 5, color: 0x5fa8e8, voice: "sounds/aegis.wav"},
-    {id: 719, name: "Swiftness", stacking: DURATION, max: 9, color: 0xe0c85a, voice: "sounds/swiftness.wav"},
-    {id: 26980, name: "Resistance", stacking: DURATION, max: 5, color: 0xd8a94a, voice: "sounds/resistance.wav"},
-    {id: 873, name: "Resolution", stacking: DURATION, max: 5, color: 0xe8df9a, voice: "sounds/resolution.wav"},
+    {id: 1122, name: "Stability", stacking: INTENSITY, max: 25, color: 0xe89226},
+    {id: 740, name: "Might", stacking: INTENSITY, max: 25, color: 0xd9432f},
+    {id: 725, name: "Fury", stacking: DURATION, max: 9, color: 0xe04a2a},
+    {id: 1187, name: "Quickness", stacking: DURATION, max: 5, color: 0xb44bd6},
+    {id: 30328, name: "Alacrity", stacking: DURATION, max: 9, color: 0x7e5bd1},
+    {id: 717, name: "Protection", stacking: DURATION, max: 5, color: 0x3e8ed8},
+    {id: 718, name: "Regeneration", stacking: DURATION, max: 5, color: 0x4cb86a},
+    {id: 726, name: "Vigor", stacking: DURATION, max: 5, color: 0x68c9a6},
+    {id: 743, name: "Aegis", stacking: DURATION, max: 5, color: 0x5fa8e8},
+    {id: 719, name: "Swiftness", stacking: DURATION, max: 9, color: 0xe0c85a},
+    {id: 26980, name: "Resistance", stacking: DURATION, max: 5, color: 0xd8a94a},
+    {id: 873, name: "Resolution", stacking: DURATION, max: 5, color: 0xe8df9a},
   ];
   const STABILITY = 1122;
 
@@ -40,13 +39,9 @@
   const CLOCK_BUCKETS = 20;
   // A feed time this far behind the newest one means axidps started its clock again.
   const CLOCK_RESTART_MS = 60000;
-  // In a fight: you (or your pet or minion) hit something, or were hit, this recently.
-  const FIGHT_MS = 15000;
 
   const byId = new Map(BOONS.map(b => [b.id, b]));
-  const byName = new Map(BOONS.map(b => [b.name, b]));
   const find = id => byId.get(id) || null;
-  const findByName = name => byName.get(name) || null;
   const stackingOf = id => (byId.get(id) || {stacking: INTENSITY}).stacking;
   const maxOf = id => (byId.get(id) || {max: 25}).max;
 
@@ -73,12 +68,10 @@
     let buckets = [];          // [{bucket, min: local - t}], oldest first
     let offset = null;         // local - t
     let newest = null;
-    let lastFight = null;      // feed time of the last hit by or on you
-    // forgets: how often everything was dropped at once (death, a new you, a clock restart), so
-    // an alert can tell "it all went" from "a boon ran out".
-    const stats = {batches: 0, events: 0, missed: 0, restarts: 0, forgets: 0};
+    const stats = {batches: 0, events: 0, missed: 0, restarts: 0};
 
-    function forget() { buffs.clear(); lastFight = null; stats.forgets++; }
+    // Death, a new you or a clock restart: every boon goes at once.
+    function forget() { buffs.clear(); }
 
     function sample(local, t) {
       const d = local - t;
@@ -120,12 +113,11 @@
     }
 
     return {
-      // A batch from `axidps.on("combat")`, received at `local`. Returns {ended}: the boons the
-      // game said ended for you in it (`buff_end`: every stack gone, run out or stripped), in
-      // order, for the alert, which trusts these over the model's own estimate of an expiry.
+      // A batch from `axidps.on("combat")`, received at `local`. Only your own boons are read:
+      // `buff` and `buff_end` (every stack gone, run out or stripped) with you as the target, and
+      // your death, which takes them all.
       push(batch, local) {
-        const ended = [];
-        if (!batch || typeof batch !== "object" || !Array.isArray(batch.events)) return {ended};
+        if (!batch || typeof batch !== "object" || !Array.isArray(batch.events)) return;
         stats.batches++;
         if (typeof batch.missed === "number") stats.missed += batch.missed;
         const agents = batch.agents && typeof batch.agents === "object" ? batch.agents : {};
@@ -147,16 +139,10 @@
           sample(local, e.t);
           stats.events++;
           if (me === null) continue;
-          if (e.type === "strike" || e.type === "condi") {
-            const src = agents[String(e.src)];
-            if (e.src === me || e.dst === me || (src && src.master === me)) lastFight = e.t;
-            continue;
-          }
           if (e.type === "buff" && e.dst === me) apply(e.skill, e.t, e.duration);
-          else if (e.type === "buff_end" && e.dst === me) { buffs.delete(e.skill); ended.push(e.skill); }
+          else if (e.type === "buff_end" && e.dst === me) buffs.delete(e.skill);
           else if (e.type === "state" && e.src === me && e.state === "dead") forget();
         }
-        return {ended};
       },
 
       // What the overlay shows for `buff` at `local`.
@@ -180,12 +166,6 @@
         };
       },
 
-      // Whether you hit something or were hit in the last 15 s, at `local`.
-      fighting(local) {
-        const now = coreNow(local);
-        return now !== null && lastFight !== null && now - lastFight < FIGHT_MS;
-      },
-
       // Whether a combat batch has come yet, who you are, the clock and the counters.
       status() {
         return {me, offset, synced: offset !== null, ...stats};
@@ -193,13 +173,12 @@
     };
   }
 
-  // The countdown's text: seconds, with tenths below 10 s if wanted; whole hours from 1000 s;
-  // `~` for a boon with no end (drawn as an infinity sign).
-  function countdownText(s, decimals) {
+  // The countdown's text: whole seconds, rounded up, never finer (the game shows no more); whole
+  // hours from 1000 s; `~` for a boon with no end (drawn as an infinity sign).
+  function countdownText(s) {
     if (s.permanent) return "~";
     const secs = s.remaining_ms / 1000;
     if (secs >= 1000) return Math.ceil(secs / 3600) + "h";
-    if (decimals && secs < 10) return (Math.round(secs * 10) / 10).toFixed(1);
     return String(Math.ceil(secs));
   }
 
@@ -211,7 +190,7 @@
     return {active: true, stacks: 3, remaining_ms: remaining, permanent: false, peak_ms: 8000, uptime_ms: t * 1000};
   }
 
-  const api = {create, countdownText, preview, find, findByName, BOONS, STABILITY, INACTIVE, ENDLESS};
+  const api = {create, countdownText, preview, find, BOONS, STABILITY, INACTIVE, ENDLESS};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.boonModel = api;
 })(typeof window !== "undefined" ? window : globalThis);

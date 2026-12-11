@@ -1,6 +1,6 @@
 // How a boon is shown (draw.js): where its icon goes and how it looks, the outline drawn over it,
-// what the canvas draws for a boon that is up, down, or without an icon, and the icons' page
-// images (with stand-ins for the canvas and the page).
+// what the canvas draws for a boon that is up, down, about to run out, or without an icon, and
+// the icons' page images (with stand-ins for the canvas and the page).
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -47,39 +47,51 @@ test("the outline is the icon's own: peak at the top centre, roof meeting the si
   }
 });
 
-test("the icon's look: as set when up or red, see-through and darkened when dimmed", () => {
+test("the icon's look: as set when up, see-through and darkened when down", () => {
   const cfg = cfgOf({opacity: 0.8});
   assert.deepEqual(D.iconLook(cfg, UP), {opacity: 0.8, filter: ""});
-  assert.deepEqual(D.iconLook({...cfg, down: "red"}, M.INACTIVE), {opacity: 0.8, filter: ""});
-  const dim = D.iconLook({...cfg, down: "dim"}, M.INACTIVE);
-  near(dim.opacity, 0.8 * 0.35, "dimmed opacity");
-  assert.equal(dim.filter, "brightness(0.59)");
+  for (const down of ["dim", "red"]) {
+    const look = D.iconLook({...cfg, down}, M.INACTIVE);
+    near(look.opacity, 0.8 * 0.35, `dimmed opacity (${down})`);
+    assert.equal(look.filter, "brightness(0.59)", down);
+  }
 });
 
 test("over an icon the canvas draws the countdown and corners, never the boon's colour", () => {
   const ctx = canvas();
-  D.drawBoon(ctx, D.layout(ctx, cfgOf({})), cfgOf({stacks: true, uptime: true}), UP, 0, M, null);
+  D.drawBoon(ctx, D.layout(ctx, cfgOf({})), cfgOf({stacks: true, uptime: true}), UP, M, null);
   assert.ok(!ctx.ops.some(([op, col]) => op === "fill" && col === "#e89226"));
-  assert.deepEqual(ctx.ops.filter(([op]) => op === "text").map(([, t]) => t), ["4.0", "6", "3"]);
+  assert.deepEqual(ctx.ops.filter(([op]) => op === "text").map(([, t]) => t), ["4", "6", "3"]);
+});
+
+test("a boon about to run out is drawn like any other: no red, no outline, only its countdown differs", () => {
+  const cfg = cfgOf({sweep: false, warn: 5});
+  const drawn = remaining_ms => {
+    const ctx = canvas();
+    D.drawBoon(ctx, D.layout(ctx, cfg), cfg, {...UP, remaining_ms}, M, null);
+    return ctx.ops;
+  };
+  const late = drawn(300), early = drawn(30_000);
+  assert.deepEqual(late.filter(([op]) => op !== "text"), early.filter(([op]) => op !== "text"));
+  assert.ok(!late.some(([op]) => op === "stroke"), "no outline");
+  assert.deepEqual(late.filter(([op]) => op === "text").map(([, t]) => t)[0], "1");
 });
 
 test("a boon without an icon is its shape in its colour, with the same countdown", () => {
   const ctx = canvas();
   const cfg = cfgOf({});
-  D.drawBoon(ctx, D.layout(ctx, cfg), cfg, UP, 0, M, C.color(M.find(1122)));
+  D.drawBoon(ctx, D.layout(ctx, cfg), cfg, UP, M, C.color(M.find(1122)));
   assert.deepEqual(ctx.ops[0], ["fill", "#e89226", 1]);
-  assert.ok(ctx.ops.some(([op, t]) => op === "text" && t === "4.0"));
+  assert.ok(ctx.ops.some(([op, t]) => op === "text" && t === "4"));
 });
 
-test("a boon that is down: red is tinted and outlined on the canvas, dimmed is left to the icon", () => {
-  const red = canvas();
-  const cfg = cfgOf({down: "red"});
-  D.drawBoon(red, D.layout(red, cfg), cfg, M.INACTIVE, 0, M, null);
-  assert.deepEqual(red.ops.map(([op, col]) => [op, col]), [["fill", "rgba(225,30,20,0.5)"], ["stroke", "rgba(255,45,30,1)"]]);
-  const dim = canvas();
-  const dimCfg = cfgOf({down: "dim"});
-  D.drawBoon(dim, D.layout(dim, dimCfg), dimCfg, M.INACTIVE, 0, M, null);
-  assert.deepEqual(dim.ops, [], "the page image is dimmed instead");
+test("a boon that is down has nothing drawn over it: no tint, no outline, whatever was stored", () => {
+  for (const down of ["dim", "red"]) {
+    const ctx = canvas();
+    const cfg = cfgOf({down});
+    D.drawBoon(ctx, D.layout(ctx, cfg), cfg, M.INACTIVE, M, null);
+    assert.deepEqual(ctx.ops, [], `${down}: only the dimmed page image shows`);
+  }
 });
 
 test("the icons' page images: placed, changed only where they differ, the rest hidden", () => {

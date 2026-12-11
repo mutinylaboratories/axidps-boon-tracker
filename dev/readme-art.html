@@ -16,16 +16,12 @@ const known = id => !!M.find(id);
 const FONT = "'Segoe UI', sans-serif";
 const SIZE = 72;
 const base = {...C.normalize({}, known, FONT), size: SIZE, opacity: 1};
-// A boon as the pictures show it: 3 stacks, 6.4 s left of 10.
+// A boon as the pictures show it: 3 stacks, 6.4 s left of 10 (shown as 7: whole seconds, rounded up).
 const S = {active: true, stacks: 3, remaining_ms: 6400, permanent: false, peak_ms: 10000, uptime_ms: 3600};
-const PEAK = Math.PI / 24; // the warning outline's pulse at its brightest
 
 const PICTURES = [
   {name: "countdown", panels: C.POSITIONS.map(([label, pos]) => ({label, cfg: {textPos: pos}}))},
   {name: "down", panels: C.DOWN.map(([label, down]) => ({label, cfg: {down}, s: M.INACTIVE, hidden: down === "hide"}))},
-  {name: "tenths", panels: [
-    {label: "On", cfg: {decimals: true}, s: {...S, remaining_ms: 4230}},
-    {label: "Off", cfg: {decimals: false}, s: {...S, remaining_ms: 4230}}]},
   {name: "stacks", panels: [{label: "On", cfg: {stacks: true}}, {label: "Off", cfg: {stacks: false}}]},
   {name: "uptime", panels: [
     {label: "On", cfg: {uptime: true}, s: {...S, uptime_ms: 12000}},
@@ -33,9 +29,6 @@ const PICTURES = [
   {name: "sweep", panels: [
     {label: "On", cfg: {sweep: true}, s: {...S, remaining_ms: 4000}},
     {label: "Off", cfg: {sweep: false}, s: {...S, remaining_ms: 4000}}]},
-  {name: "warning", panels: [
-    {label: "6.4 s left", cfg: {warnSeconds: 2}},
-    {label: "1.4 s left", cfg: {warnSeconds: 2}, s: {...S, remaining_ms: 1400}, t: PEAK}]},
   {name: "opacity", panels: [{label: "100%", cfg: {opacity: 1}}, {label: "50%", cfg: {opacity: 0.5}}]},
 ];
 
@@ -90,7 +83,7 @@ async function drawAll() {
         D.dashedShield(ctx, p.lay);
       } else {
         drawIcon(ctx, p.lay, p.cfg, p.s || S);
-        D.drawBoon(ctx, p.lay, p.cfg, p.s || S, p.t || 0, M, null);
+        D.drawBoon(ctx, p.lay, p.cfg, p.s || S, M, null);
       }
       ctx.restore();
       ctx.font = `13px ${FONT}`;

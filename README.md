@@ -1,14 +1,26 @@
 # Boon Tracker (axidps plugin)
 
-Shows your boons big, so you can't miss them: each boon's icon, a countdown until your last
-stack runs out, and your stack count. One window holds every boon you pick in a row or a column,
-and a boon can say its name when it drops ("Stability down").
+Shows your own boons big, so they are easy to read: each boon's icon, a countdown in whole
+seconds until your last stack runs out, and your stack count. One window holds every boon you
+pick, in a row or a column.
+
+## What it does and doesn't do
+
+Boon Tracker follows the [AxiDPS tenets](https://dps.axi.link/docs/tenets/):
+
+- **Your own boons only**: the ones on your own boon bar, shown bigger and where you want them.
+  Nobody else's boons, and nothing about enemies.
+- **It never prompts you.** No sound, voice or notice, and nothing turns red, flashes or pulses
+  when a boon runs low or drops. A boon you don't have is only dimmed, or hidden.
+- **Whole seconds at most.** The countdown is never finer than a whole second.
 
 ## Permissions
 
 - **`combat`** (a deeper permission): the combat feed's `buff` and `buff_end` events are the
-  only place a plugin learns which boons you have and for how long. The plugin reads only
-  events whose target is you, and keeps nothing once a boon has run out.
+  only place a plugin learns which boons you have and for how long. The plugin reads only those
+  two events when their target is you, and your own death (which clears your boons). It passes
+  over everything else in the feed, keeps nothing once a boon has run out, and sends nothing
+  anywhere: it has no network access.
 
 ## Settings
 
@@ -16,11 +28,6 @@ Open them in the hub at **Options → Plugins → Boon Tracker**. **Pop out** ke
 the game, so you can watch each change in the boons window as you make it.
 
 ### Switches in the hub's list
-
-**Tenths of a second below 10 s** (on): under 10 seconds the countdown shows tenths, like 4.2,
-instead of rounding up to 5.
-
-![The countdown at 4.2 with tenths on, and 5 with them off](media/tenths.png)
 
 **Stack count** (on): the number of stacks, in the corner, when there are two or more.
 
@@ -34,9 +41,6 @@ instead of rounding up to 5.
 
 ![Stability darkened from the top with 4 of 10 seconds left, and the same without the darkening](media/sweep.png)
 
-**Alert only in a fight** (on): the spoken alert (see Boons to track) stays quiet unless you, or
-your pet, hit something or were hit in the last 15 seconds. Turn it off to hear it anywhere.
-
 ### On the settings page
 
 **Countdown**: click a picture to put the countdown over the icon, below it, or to its right.
@@ -44,48 +48,36 @@ The pictures are drawn with your other settings.
 
 ![Stability with its countdown over the icon, below it, and to its right](media/countdown.png)
 
-**When a boon is down**: a boon you don't have can be dimmed, shown in red with a red outline,
-or hidden (it leaves the window until you have it again).
+**When a boon is down**: a boon you don't have is dimmed, or hidden (it leaves the window until
+you have it again).
 
-![A boon that is down shown dimmed, in red, and hidden](media/down.png)
+![A boon that is down shown dimmed, and hidden](media/down.png)
 
 **Layout and size**: click or drag along a bar; the boons window follows as you drag.
 
-![The six sliders: Columns, Rows, Icon size, Countdown size, Turn red below and Opacity](media/sliders.png)
+![The five sliders: Columns, Rows, Icon size, Countdown size and Opacity](media/sliders.png)
 
 - **Columns** (4) and **Rows** (as needed): the boons fill the grid left to right, then down.
   If the grid has too little room, or would be bigger than axidps's 1000 × 1000 px window
   limit, the page says so, and the window draws it smaller.
 - **Icon size** (128 px): from 24 to 384 px.
 - **Countdown size** (1×): from half to three times the normal size.
-- **Turn red below** (2 s): the countdown and an outline turn red and pulse when this little time
-  is left; 0 never does.
-
-  ![Stability with 6.4 seconds left, and in red with 1.4 seconds left](media/warning.png)
-
 - **Opacity** (100%): how see-through the boons are, down to 10%.
 
   ![Stability at full opacity and at 50%](media/opacity.png)
 
-**Boons to track**: click a boon to track it or stop tracking it. On a tracked boon:
+**Boons to track**: click a boon to track it or stop tracking it. The **number** on a tracked
+boon is its place in the window. Move it with the arrows, or drag the boons around in the window
+itself (not in Arrange, where axidps uses the mouse to move windows).
 
-- the **speaker** says its name when it drops ("Stability down"), or keeps quiet when crossed
-  out. Clicking it on says the name once, so you hear it. Only Stability's is on at first.
-  Boons that drop together are said one after another. It speaks when the game says the boon's
-  last stack is gone, so a boon refreshed in time is never called down, and Stability used up
-  on hits is called as soon as it goes.
-- the **number** is its place in the window. Move it with the arrows, or drag the boons around in
-  the window itself (not in Arrange, where axidps uses the mouse to move windows).
-
-![The boon tiles: Stability, Quickness and Swiftness tracked, Stability's speaker on](media/track.png)
+![The boon tiles: Stability, Quickness and Swiftness tracked, each with its place in the window](media/track.png)
 
 ### Tips
 
 - For only the boons over the game, with no window around them: in the hub's **Windows** tab,
   pick the window, turn on **See-through background** and turn off **Show title bar**. Place it
   in Arrange, where it shows a sample countdown.
-- The spoken alert plays at axidps's plugin sound volume, set on axidps's own Notifications page.
-- Dying or changing maps clears every boon at once, and never sets off the alert.
+- Dying or changing maps clears every boon at once.
 - The settings page sends its settings to the boons window on the plugin's own channel
   (`darkredbeard.boon-tracker`). Only settings travel on it, never combat data. The window
   keeps the last copy, so it starts with your settings before the page answers.
@@ -112,7 +104,8 @@ What axidps's combat feed and plugin windows allow:
 
 ## Developing
 
-- `node --test` runs the tests (`*.test.js`: the buff model, settings, alerts and drawing).
+- `node --test` runs the tests (`*.test.js`: the buff model, settings and drawing, and
+  `tenets.test.js`, which fails if a sound, a notice or an alert setting comes back).
 - `node dev/serve.js` serves the window with a stand-in SDK that plays a 20-second scripted
   fight: open `http://127.0.0.1:8712/boon.html?boons=1122,740&size=96` (any setting can go in
   the query string; `edit=1` is Arrange mode, `scenario=none` sends nothing, `sdk=1.1.4` leaves
@@ -130,9 +123,6 @@ What axidps's combat feed and plugin windows allow:
   running, `http://127.0.0.1:8712/dev/readme-art.html` draws the setting pictures with the
   plugin's own drawing code and axidps's Stability icon, and saves them there; `sliders.png`
   and `track.png` are screenshots of `settings.html` at 600 px wide (`bg=%23141821`).
-- `node dev/make-voices.js [voice]` records the spoken alerts in `sounds/` ("Stability down" and so on) with
-  a Windows text-to-speech voice (Microsoft Zira Desktop unless another is named), trims the
-  silence, and checks each is a WAV axidps plays (16-bit PCM, at most 512 KB and 10 s).
 - In the game, with a developer pass and developer mode on: `node dev/deploy.js` copies the
   plugin into `../axidps-boon-tracker-live` (or a folder you name), and that folder is the
   one linked into `%APPDATA%\axidps\plugins\` and enabled in the hub's Plugins tab. axidps

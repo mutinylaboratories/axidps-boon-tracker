@@ -63,32 +63,20 @@
     return `<span class="ic" style="background:${C.color(def)}">${url ? `<img src="${axidps.esc(url)}" alt="">` : ""}</span>`;
   }
 
-  // A speaker, with sound waves when the boon says its name as it drops, crossed out when not.
-  const SPEAKER_ON = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/>` +
-    `<path d="M11.2 5.6a3.4 3.4 0 0 1 0 4.8M13 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
-  const SPEAKER_OFF = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/>` +
-    `<path d="M11 6l4 4M15 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
-
-  // Every boon keeps its tile in the same place whatever is chosen; a chosen one shows a speaker
-  // (say its name when it drops, or not) and its place in the window's order, with arrows to
-  // move it earlier or later.
+  // Every boon keeps its tile in the same place whatever is chosen; a chosen one shows its place
+  // in the window's order, with arrows to move it earlier or later.
   function render() {
     const ids = chosen();
-    const speak = C.normalize(current, known).speak;
     list.innerHTML = M.BOONS.map(def => {
       const at = ids.indexOf(def.id);
-      const says = speak.includes(def.id);
       const name = axidps.esc(def.name);
-      const spk = at < 0 ? "" : `<i class="spk${says ? " on" : ""}" data-speak data-tip="` +
-        (says ? `says &quot;${name} down&quot; when it drops: click to stop` : `click to say &quot;${name} down&quot; when it drops`) +
-        `">${says ? SPEAKER_ON : SPEAKER_OFF}</i>`;
       const ord = at < 0 ? "" : `<span class="ord">` +
         `<i data-move="-1"${at === 0 ? ' class="off"' : ' data-tip="earlier in the window"'}>&lsaquo;</i>` +
         `<b>${at + 1}</b>` +
         `<i data-move="1"${at === ids.length - 1 ? ' class="off"' : ' data-tip="later in the window"'}>&rsaquo;</i></span>`;
       return `<div class="b${at >= 0 ? " on" : ""}" data-id="${def.id}">` +
         `<span class="pick" data-tip="${at >= 0 ? "click to stop tracking it" : "click to track it"}">` +
-        picture(def) + `<span class="n">${name}</span></span>` + spk + ord + `</div>`;
+        picture(def) + `<span class="n">${name}</span></span>` + ord + `</div>`;
     }).join("");
     // An icon that has loaded takes the colour away; one that can't load leaves the plain colour,
     // not a broken-image mark.
@@ -140,9 +128,9 @@
     });
     return {...p, tiles};
   });
-  // Each sample uses the page's other settings (countdown place, tenths, stacks, sweep, countdown
-  // size, warning), at one small size and full opacity, with the first boon chosen (Stability if
-  // none). A hidden boon is shown as the empty place it leaves.
+  // Each sample uses the page's other settings (countdown place, stacks, sweep, countdown size),
+  // at one small size and full opacity, with the first boon chosen (Stability if none). A hidden
+  // boon is shown as the empty place it leaves.
   function drawPictures() {
     const font = getComputedStyle(document.body).getPropertyValue("--font").trim() || "sans-serif";
     const base = C.normalize(current, known, font);
@@ -172,7 +160,7 @@
             const look = D.iconLook(cfg, p.state);
             items.push({src, x: pct(bx, w), y: pct(by, h), w: pct(bw, w), h: pct(bh, h), opacity: look.opacity, filter: look.filter});
           }
-          D.drawBoon(ctx, lay, cfg, p.state, 0, M, src ? null : C.color(def));
+          D.drawBoon(ctx, lay, cfg, p.state, M, src ? null : C.color(def));
         }
         t.icons.show(items);
         t.tile.classList.toggle("on", t.value === base[p.field]);
@@ -224,7 +212,7 @@
     current = {...current, [s.sl.key]: v};
     broadcast();
     showFit();
-    drawPictures(); // the samples follow the countdown size and the red warning
+    drawPictures(); // the samples follow the countdown size
   }
 
   for (const s of sliders) {
@@ -287,15 +275,6 @@
     if (!b) return;
     const id = Number(b.dataset.id);
     const ids = chosen();
-    if (e.target.closest("[data-speak]")) {
-      // The speaker: this boon says its name when it drops, or stops saying it. Turned on, it
-      // says it once now, so the player hears it.
-      const speak = C.normalize(current, known).speak;
-      const on = !speak.includes(id);
-      commit({speak: on ? speak.concat(id) : speak.filter(x => x !== id)});
-      if (on && typeof axidps.sound === "function") axidps.sound(M.find(id).voice);
-      return;
-    }
     const mv = e.target.closest("[data-move]");
     if (mv) {
       // An arrow: swap with the neighbour in the order; the tiles themselves stay put.

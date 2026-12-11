@@ -1,14 +1,13 @@
 // The boons window: every boon the settings page picked, big, side by side, with countdowns.
+// It shows your own boons and nothing else: no sound, notice or warning colour when one runs low
+// or drops (the AxiDPS tenets: nothing that prompts you to act).
 (function () {
   "use strict";
 
   const M = window.boonModel;
   const D = window.boonDraw;
   const C = window.boonConfig;
-  const A = window.boonAlert;
   const model = M.create();
-  const alerts = A.create();
-  const ended = []; // boon ids whose buff_end came since the alert last looked
   const canvas = document.getElementById("boon");
   const stage = document.getElementById("stage");
   const note = document.getElementById("note");
@@ -37,55 +36,17 @@
   });
   const iconOf = def => { const u = C.iconUrl(def, axidps); return u && !failed.has(u) ? u : ""; };
 
-  // A boon dropped: its name, said through axidps ("Stability down"; the volume is axidps's
-  // plugin sound volume).
-  function raise(names) {
-    if (typeof axidps.sound !== "function") return;
-    if (!spoken.length) spokenSince = clock();
-    for (const name of names) {
-      const def = M.findByName(name);
-      if (def && !spoken.includes(def.voice)) spoken.push(def.voice);
-    }
-    if (!voiceTimer) voiceTimer = setTimeout(say, Math.max(0, lastSaid + VOICE_GAP_MS - clock()));
-  }
-
-  // axidps plays one sound a second per plugin and a new one cuts off the one playing, so the
-  // names go one after another, each when the last has had time to finish (the longest is 1.1 s).
-  // One still waiting after a few seconds is old news and is dropped.
-  const VOICE_GAP_MS = 1250;
-  const VOICE_STALE_MS = 4000;
-  let spoken = [];      // voice files waiting their turn
-  let spokenSince = 0;  // when the oldest of them was queued
-  let lastSaid = -Infinity;
-  let voiceTimer = 0;
-  function say() {
-    voiceTimer = 0;
-    if (!spoken.length) return;
-    const now = clock();
-    if (now - spokenSince > VOICE_STALE_MS) { spoken = []; return; }
-    lastSaid = now;
-    axidps.sound(spoken.shift());
-    if (spoken.length) voiceTimer = setTimeout(say, VOICE_GAP_MS);
-  }
-
   function frame() {
     const cfg = C.normalize(shared, known, font);
     const local = clock();
     // What each boon shows now; while the player arranges windows, a made-up countdown shows
     // how big they will be.
     let shown = [];
-    const now = []; // every chosen boon as it really is (for the alert)
     for (const id of cfg.boons) {
       let s = gotCombat ? model.summary(id, local) : M.INACTIVE;
-      now.push({id, name: M.find(id).name, active: s.active});
       if (edit && !s.active) s = M.preview(local / 1000);
       // A boon being dragged stays, even if it went down meanwhile.
       if (s.active || cfg.down !== "hide" || edit || (drag && drag.id === id)) shown.push({id, s});
-    }
-    if (gotCombat) {
-      const dropped = alerts.check({boons: now, cfg, forgets: model.status().forgets, fighting: model.fighting(local),
-        ended: ended.splice(0), now: local});
-      if (dropped) raise(dropped);
     }
     if (!shown.length) {
       if (shape !== "hidden") { shape = "hidden"; stage.style.display = "none"; lastDrawn = ""; }
@@ -123,15 +84,13 @@
     const pitch = [(lay.total[0] + gap) * scale, (lay.total[1] + gap) * scale];
     geom = {cols: g.cols, n: g.cells.length, pitch, ids: shown.map(x => (x ? x.id : held.id))};
     // What this frame would draw, down to the pixel: the same as last frame's (nothing up, or the
-    // countdowns showing the same text and the sweep at the same row) skips the drawing. A
-    // pulsing warning outline changes every frame, so it is always drawn.
-    const looks = x => x && [x.id, x.s.active, x.s.stacks, x.s.permanent, M.countdownText(x.s, cfg.decimals),
+    // countdowns showing the same text and the sweep at the same row) skips the drawing.
+    const looks = x => x && [x.id, x.s.active, x.s.stacks, x.s.permanent, M.countdownText(x.s),
       cfg.sweep && x.s.active && !x.s.permanent && x.s.peak_ms > 0
         ? Math.round(lay.size * k * (1 - Math.min(1, x.s.remaining_ms / x.s.peak_ms))) : 0,
       cfg.uptime && x.s.active ? Math.floor(x.s.uptime_ms / 1000) : 0, iconOf(M.find(x.id))];
-    const pulsing = shown.concat(held).some(x => x && D.warning(cfg, x.s));
     const key = JSON.stringify([next, cfg, shown.map(looks), looks(held), held && [drag.x, drag.y]]);
-    if (!pulsing && key === lastDrawn) return;
+    if (key === lastDrawn) return;
     lastDrawn = key;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -147,7 +106,7 @@
           w: `${box[2] * scale}px`, h: `${box[3] * scale}px`, opacity: look.opacity, filter: look.filter});
       }
       ctx.setTransform(k, 0, 0, k, ox * dpr, oy * dpr);
-      D.drawBoon(ctx, lay, cfg, s, local / 1000, M, src ? null : C.color(def));
+      D.drawBoon(ctx, lay, cfg, s, M, src ? null : C.color(def));
     };
     g.cells.forEach(([col, row], i) => {
       if (shown[i]) place(shown[i].id, shown[i].s, col * pitch[0], row * pitch[1]);
@@ -235,8 +194,7 @@
   });
   axidps.on("combat", batch => {
     gotCombat = true;
-    // The game's buff_ends for you, kept for the alert's next look.
-    for (const id of model.push(batch, clock()).ended) ended.push(id);
+    model.push(batch, clock());
   });
   axidps.ready(() => {
     const ev = axidps.events || [];

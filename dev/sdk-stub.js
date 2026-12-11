@@ -8,7 +8,7 @@
   const q = new URLSearchParams(location.search);
   const settings = {};
   for (const [k, v] of q) {
-    if (k === "edit" || k === "scenario" || k === "bg" || k === "fight" || k === "sdk") continue;
+    if (k === "edit" || k === "scenario" || k === "bg" || k === "sdk") continue;
     settings[k] = v === "true" ? true : v === "false" ? false : v !== "" && !isNaN(Number(v)) ? Number(v) : v;
   }
   const handlers = {};
@@ -58,7 +58,7 @@
 
   // A 20 s loop on you (agent 7): Stability 3 stacks, Might 12, Quickness twice, Swiftness,
   // an endless Aegis that a block takes at 14 s; Stability is stripped at 11 s. A foe (agent 9)
-  // hits you every 2 s, so you are always in a fight; `fight=0` leaves the hits out.
+  // hits you every 2 s: events the plugin has no use for and must pass over.
   const ME = 7, FOE = 9, BASE = 1_000_000;
   const plan = [];
   const add = (at, e) => plan.push({at, e});
@@ -72,7 +72,7 @@
   add(1, {type: "buff", skill: 743, duration: 4294967295});
   add(11, {type: "buff_end", skill: 1122});
   add(14, {type: "buff_end", skill: 743});
-  if (q.get("fight") !== "0") for (let at = 0; at < 20; at += 2) add(at, {type: "strike", skill: 5, value: 300, result: "normal", from: FOE});
+  for (let at = 0; at < 20; at += 2) add(at, {type: "strike", skill: 5, value: 300, result: "normal", from: FOE});
   plan.sort((a, b) => a.at - b.at);
 
   const start = performance.now();

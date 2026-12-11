@@ -21,9 +21,10 @@ const reload = args.includes("--reload");
 const named = args.find(a => !a.startsWith("--"));
 const target = path.resolve(named || path.join(ROOT, "..", "axidps-boon-tracker-live"));
 
-// What the plugin needs at run time: the manifest, its pages and scripts, the spoken alerts, and
-// the licence and readme. Not dev/, not the tests. (icons/*.png only so that a folder deployed
-// before 1.1.0, when the plugin bundled its icons, has them removed.)
+// What the plugin needs at run time: the manifest, its pages and scripts, and the licence and
+// readme. Not dev/, not the tests. (icons/*.png and sounds/*.wav only so that a folder deployed
+// by an earlier version, which bundled icons until 1.1.0 and spoken alerts until 1.2.0, has them
+// removed.)
 function runtimeFiles(dir) {
   const out = [];
   for (const name of fs.readdirSync(dir)) {
@@ -68,11 +69,12 @@ const changed = files.filter(f => {
 });
 const gone = fs.existsSync(target) ? runtimeFiles(target).filter(f => !data.has(f)) : [];
 
-fs.mkdirSync(path.join(target, "sounds"), {recursive: true});
+fs.mkdirSync(target, {recursive: true});
 for (const f of changed) fs.writeFileSync(path.join(target, f), data.get(f));
 for (const f of gone) fs.rmSync(path.join(target, f));
-const oldIcons = path.join(target, "icons");
-if (fs.existsSync(oldIcons) && !fs.readdirSync(oldIcons).length) fs.rmdirSync(oldIcons);
+for (const old of ["icons", "sounds"].map(d => path.join(target, d))) {
+  if (fs.existsSync(old) && !fs.readdirSync(old).length) fs.rmdirSync(old);
+}
 
 const version = JSON.parse(data.get("axidps-plugin.json")).version;
 // The same pages with a new date: axidps sees a change and reloads the plugin's windows.

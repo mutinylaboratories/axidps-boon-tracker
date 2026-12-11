@@ -13,14 +13,11 @@
   const num = (v, lo, hi, fallback) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
   const flag = (v, fallback) => (typeof v === "boolean" ? v : fallback);
 
-  // Which tracked boons say their name when they drop, until the player picks: Stability.
-  const DEFAULT_SPEAK = [1122];
-
-  // A list of boon ids as the page stores it (`boons`, `speak`; the dev harness passes
-  // "1122,740"), kept to known, distinct ids in order; `fallback` when nothing is stored. Never
-  // empty unless it was stored empty on purpose.
-  function boonList(v, known, fallback = DEFAULT_BOONS) {
-    if (v === undefined || v === null) return fallback.slice();
+  // The boon ids as the page stores them (`boons`; the dev harness passes "1122,740"), kept to
+  // known, distinct ids in order; the default boons when nothing is stored. Never empty unless it
+  // was stored empty on purpose.
+  function boonList(v, known) {
+    if (v === undefined || v === null) return DEFAULT_BOONS.slice();
     const raw = Array.isArray(v) ? v : String(v).split(",");
     const out = [];
     for (const x of raw) {
@@ -34,18 +31,23 @@
   // choice still counts) and the drawing's name for it. The settings page shows a picture of each.
   const POSITIONS = [["Over the icon", "over"], ["Below the icon", "below"], ["Right of the icon", "right"]];
 
-  // What a boon that is down looks like: dimmed, tinted red with a red outline, or left out of
-  // the window. Stored text and the drawing's name, as for POSITIONS.
-  const DOWN = [["Dimmed", "dim"], ["Red", "red"], ["Hidden", "hide"]];
+  // What a boon that is down looks like: dimmed, or left out of the window. Stored text and the
+  // drawing's name, as for POSITIONS. (Until 1.2.0 there was a third, "Red": a boon turning red
+  // when it drops nudges you to re-apply it, which the AxiDPS tenets rule out.)
+  const DOWN = [["Dimmed", "dim"], ["Hidden", "hide"]];
 
-  // `down` from a settings object; before it existed, the toggle `inactive` (off: hidden).
+  // `down` from a settings object. A stored "Red" is Dimmed now; before `down` existed, the
+  // toggle `inactive` (off: hidden).
   function downOf(s) {
     const d = DOWN.find(x => x[0] === s.down);
     if (d) return d[1];
+    if (s.down === "Red") return "dim";
     return s.inactive === false ? "hide" : "dim";
   }
 
-  // Everything the drawing needs, from a settings object (defaults for anything missing).
+  // Everything the drawing needs, from a settings object (defaults for anything missing). What
+  // earlier versions stored for the alerts they had (`tenths`, `warn`, `speak`, `alert-fight`) is
+  // left where it is and never read.
   function normalize(s, known, font) {
     s = s && typeof s === "object" ? s : {};
     return {
@@ -56,16 +58,10 @@
       size: Math.round(num(s.size, 24, 384, 128)),
       textPos: (POSITIONS.find(p => p[0] === s["text-position"]) || POSITIONS[0])[1],
       textScale: num(s["text-scale"], 0.25, 3, 1),
-      decimals: flag(s.tenths, true),
       stacks: flag(s.stacks, true),
       uptime: flag(s.uptime, false),
       sweep: flag(s.sweep, true),
-      warnSeconds: num(s.warn, 0, 30, 2),
       down: downOf(s),
-      // The alert: which boons say their name when they drop (the speaker on each tile of the
-      // settings page; every speaker off is no alert), and only in a fight or anywhere.
-      speak: boonList(s.speak, known, DEFAULT_SPEAK),
-      alertFight: flag(s["alert-fight"], true),
       opacity: num(s.opacity, 0.1, 1, 1),
       font: font || "sans-serif",
     };
@@ -79,7 +75,6 @@
     {key: "rows", label: "Rows", min: 0, max: 12, step: 1, def: 0, text: v => (v === 0 ? "as needed" : String(v))},
     {key: "size", label: "Icon size", min: 24, max: 384, step: 8, def: 128, text: v => `${v} px`},
     {key: "text-scale", label: "Countdown size", min: 0.5, max: 3, step: 0.25, def: 1, text: v => `${v}×`},
-    {key: "warn", label: "Turn red below", min: 0, max: 30, step: 0.5, def: 2, text: v => (v === 0 ? "never" : `${v} s`)},
     {key: "opacity", label: "Opacity", min: 0.1, max: 1, step: 0.05, def: 1, text: v => `${Math.round(v * 100)}%`},
   ];
 
@@ -133,7 +128,7 @@
     return out;
   }
 
-  const api = {CHANNEL, DEFAULT_BOONS, MAX_BOONS, DEFAULT_SPEAK, SLIDERS, POSITIONS, DOWN, normalize, boonList, iconUrl, color, snap, sliderValue, capacity, grid, reorder};
+  const api = {CHANNEL, DEFAULT_BOONS, MAX_BOONS, SLIDERS, POSITIONS, DOWN, normalize, boonList, iconUrl, color, snap, sliderValue, capacity, grid, reorder};
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.boonConfig = api;
 })(typeof window !== "undefined" ? window : globalThis);
